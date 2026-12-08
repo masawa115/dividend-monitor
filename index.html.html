@@ -1,0 +1,2214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>配当管理 & 確定申告モニター</title>
+<style>
+  :root {
+    --bg: #19162e;
+    --bg-deep: #131024;
+    --surface: #231f3d;
+    --surface-2: #2c274c;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-mint: rgba(0, 240, 168, 0.45);
+    --text: #ffffff;
+    --text-muted: #938eb2;
+    --mint: #00f0a8;
+    --cyan: #00d2ff;
+    --mint-grad: linear-gradient(135deg, #00f5a0 0%, #00d9c0 100%);
+    --nisa: #00f0a8;
+    --tokutei: #00c6ff;
+    --ippan: #ffb347;
+    --danger: #ff4d6d;
+    --radius: 18px;
+    --shadow: 0 10px 28px rgba(7, 5, 20, 0.45);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+    background: radial-gradient(circle at top right, #26204a 0%, var(--bg) 52%, var(--bg-deep) 100%);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 96px;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(19, 16, 36, 0.88);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 13px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand-icon {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--mint-grad);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--bg-deep); font-weight: 900; font-size: 0.85rem;
+    box-shadow: 0 0 14px rgba(0, 240, 168, 0.35);
+  }
+  header h1 { font-size: 0.98rem; font-weight: 700; letter-spacing: 0.03em; }
+
+  .pill-toggle {
+    display: inline-flex; background: var(--surface); border: 1px solid var(--border-mint);
+    border-radius: 999px; padding: 2px; gap: 2px;
+  }
+  .pill-toggle button {
+    border: none; background: transparent; color: var(--text-muted);
+    font-size: 0.7rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    transition: all 0.18s;
+  }
+  .pill-toggle button.active {
+    background: var(--mint-grad); color: var(--bg-deep);
+    box-shadow: 0 2px 10px rgba(0, 240, 168, 0.35);
+  }
+
+  main { max-width: 720px; margin: 0 auto; padding: 14px 14px 28px; }
+  .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .card-hero {
+    background: linear-gradient(155deg, #2b2550 0%, #201c3a 100%);
+    border: 1px solid rgba(0, 240, 168, 0.22);
+  }
+  .card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; gap: 8px;
+  }
+  .card-header-right { display: flex; align-items: center; gap: 8px; }
+  .card-title {
+    font-size: 0.86rem; font-weight: 700; color: #d5d0f0;
+    display: flex; align-items: center; gap: 7px;
+  }
+
+  /* Help (?) Button */
+  .help-btn {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1px solid rgba(0, 240, 168, 0.55);
+    background: rgba(0, 240, 168, 0.1);
+    color: var(--mint);
+    font-size: 0.74rem; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .help-btn:hover, .help-btn:active {
+    background: var(--mint); color: var(--bg-deep);
+    box-shadow: 0 0 10px rgba(0, 240, 168, 0.5);
+  }
+
+  /* Hero Metrics */
+  .hero-amount {
+    font-size: 2.15rem; font-weight: 800; letter-spacing: -0.02em;
+    color: var(--mint);
+    text-shadow: 0 0 22px rgba(0, 240, 168, 0.28);
+    margin: 2px 0 4px;
+  }
+  .hero-sub {
+    font-size: 0.78rem; color: var(--text-muted);
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+  }
+  .hero-sub strong { color: var(--text); }
+
+  .metric-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px;
+  }
+  .metric-box {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 11px 12px; position: relative;
+  }
+  .metric-box-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .metric-box .label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+  .metric-box .val { font-size: 1.18rem; font-weight: 800; }
+  .metric-box .sub { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+
+  .nisa-ribbon {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(0, 240, 168, 0.14); border: 1px solid rgba(0, 240, 168, 0.35);
+    color: var(--mint); font-size: 0.7rem; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px;
+  }
+
+  .ratio-bar {
+    height: 9px; border-radius: 999px; overflow: hidden; display: flex;
+    background: var(--bg-deep); margin: 10px 0 7px;
+  }
+  .ratio-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; color: var(--text-muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+
+  /* Alert Card */
+  .alert-card.warning {
+    border-color: var(--ippan);
+    background: linear-gradient(180deg, rgba(255, 179, 71, 0.13), var(--surface));
+  }
+  .alert-card.danger {
+    border-color: var(--danger);
+    background: linear-gradient(180deg, rgba(255, 77, 109, 0.16), var(--surface));
+  }
+  .progress-track {
+    height: 11px; background: var(--bg-deep); border-radius: 999px;
+    overflow: hidden; display: flex; margin: 9px 0;
+  }
+  .alert-badge { font-size: 0.68rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .alert-badge.safe { background: rgba(0, 240, 168, 0.16); color: var(--mint); }
+  .alert-badge.warning { background: rgba(255, 179, 71, 0.22); color: var(--ippan); }
+  .alert-badge.danger { background: rgba(255, 77, 109, 0.24); color: #ff7a92; }
+  .breakdown-list { font-size: 0.76rem; margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+  .breakdown-row { display: flex; justify-content: space-between; gap: 8px; color: var(--text-muted); }
+  .breakdown-row span:last-child { color: var(--text); font-weight: 700; white-space: nowrap; }
+
+  /* Living Expense Cover */
+  .expense-item { margin-bottom: 11px; }
+  .expense-item:last-child { margin-bottom: 0; }
+  .expense-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.81rem; margin-bottom: 5px; }
+  .status-chip { font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-right: 6px; }
+  .status-chip.done { background: rgba(0, 240, 168, 0.18); color: var(--mint); }
+  .status-chip.prog { background: rgba(0, 210, 255, 0.2); color: var(--cyan); }
+  .status-chip.wait { background: rgba(147, 142, 178, 0.18); color: var(--text-muted); }
+  .mini-bar { height: 7px; background: var(--bg-deep); border-radius: 999px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
+
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 999px; padding: 10px 16px; font-size: 0.82rem; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.12s, box-shadow 0.18s, background 0.18s;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary {
+    background: var(--mint-grad); color: var(--bg-deep);
+    box-shadow: 0 4px 16px rgba(0, 240, 168, 0.32);
+  }
+  .btn-outline { background: transparent; color: var(--mint); border: 1px solid var(--mint); }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: rgba(255, 77, 109, 0.16); color: #ff7a92; border: 1px solid rgba(255, 77, 109, 0.4); }
+  .btn-sm { padding: 5px 12px; font-size: 0.72rem; }
+
+  /* Filter Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted);
+    padding: 5px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chip.active { background: var(--mint-grad); border-color: transparent; color: var(--bg-deep); font-weight: 700; }
+
+  /* Mint Toggle Switch */
+  .mint-switch { position: relative; display: inline-block; width: 42px; height: 22px; flex-shrink: 0; }
+  .mint-switch input { opacity: 0; width: 0; height: 0; }
+  .mint-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: var(--bg-deep); border: 1px solid var(--border);
+    border-radius: 999px; transition: 0.2s;
+  }
+  .mint-slider:before {
+    position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px;
+    background: var(--text-muted); border-radius: 50%; transition: 0.2s;
+  }
+  .mint-switch input:checked + .mint-slider { background: rgba(0, 240, 168, 0.25); border-color: var(--mint); }
+  .mint-switch input:checked + .mint-slider:before {
+    transform: translateX(20px); background: var(--mint);
+    box-shadow: 0 0 8px rgba(0, 240, 168, 0.7);
+  }
+
+  /* Holding Cards (Grouped) */
+  .holding-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 13px 14px; margin-bottom: 10px; cursor: pointer;
+    transition: border-color 0.18s, transform 0.12s;
+  }
+  .holding-item:hover { border-color: var(--border-mint); }
+  .holding-item:active { transform: scale(0.99); }
+  .holding-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .holding-name { font-size: 0.9rem; font-weight: 700; }
+  .holding-code { font-size: 0.72rem; color: var(--mint); font-family: monospace; margin-right: 6px; font-weight: 700; }
+  .acc-badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; flex-shrink: 0; }
+  .acc-badge { font-size: 0.64rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .acc-nisa { background: rgba(0, 240, 168, 0.16); color: var(--mint); }
+  .acc-tokutei { background: rgba(0, 198, 255, 0.18); color: var(--cyan); }
+  .acc-ippan { background: rgba(255, 179, 71, 0.2); color: var(--ippan); }
+  .holding-metrics {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 0.74rem;
+    padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .holding-metrics .m-lbl { color: var(--text-muted); font-size: 0.65rem; }
+  .holding-metrics .m-val { font-weight: 700; margin-top: 1px; }
+
+  /* Detail Modal Account Card */
+  .detail-summary {
+    background: var(--bg-deep); border: 1px solid var(--border-mint);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;
+  }
+  .detail-acc-card {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 13px; margin-bottom: 10px;
+  }
+  .detail-acc-top {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+  }
+
+  /* Auto PayMonth Box */
+  .auto-month-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: var(--bg-deep); border: 1px solid rgba(0, 240, 168, 0.32);
+    border-radius: 12px; padding: 9px 12px; font-size: 0.82rem;
+  }
+  .auto-tag {
+    font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: rgba(0, 240, 168, 0.18); color: var(--mint); margin-right: 6px;
+  }
+  .manual-tag {
+    font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: rgba(255, 179, 71, 0.2); color: var(--ippan); margin-right: 6px;
+  }
+
+  /* Pie Chart Layout */
+  .pie-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px; margin-top: 6px; }
+  .pie-legend { flex: 1; min-width: 190px; display: flex; flex-direction: column; gap: 7px; font-size: 0.78rem; }
+  .pie-legend-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pie-legend-left { display: flex; align-items: center; gap: 6px; overflow: hidden; }
+  .pie-legend-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 145px; }
+
+  /* Bottom Nav */
+  nav.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: rgba(19, 16, 36, 0.96); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: 1fr 1fr 68px 1fr 1fr;
+    align-items: center;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav.bottom-nav button.nav-tab {
+    background: none; border: none; color: var(--text-muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 0.66rem; font-weight: 600; padding: 5px 0; cursor: pointer;
+    transition: color 0.15s;
+  }
+  nav.bottom-nav button.nav-tab.active { color: var(--mint); }
+  nav.bottom-nav button.nav-tab svg { width: 20px; height: 20px; }
+
+  .nav-fab-wrap { display: flex; justify-content: center; position: relative; }
+  .nav-fab {
+    width: 50px; height: 50px; border-radius: 50%;
+    border: 3px solid var(--bg);
+    background: var(--mint-grad); color: var(--bg-deep);
+    display: flex; align-items: center; justify-content: center;
+    margin-top: -26px; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 240, 168, 0.45);
+    transition: transform 0.14s;
+  }
+  .nav-fab:active { transform: scale(0.92); }
+  .nav-fab svg { width: 24px; height: 24px; stroke-width: 2.8; }
+
+  /* Modals (Centered Dialog) */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 100; background: rgba(9, 7, 22, 0.78);
+    backdrop-filter: blur(5px);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    background: var(--surface); border: 1px solid var(--border-mint);
+    border-radius: 22px; width: 100%; max-width: 560px;
+    max-height: 86vh; overflow-y: auto; padding: 20px 18px 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    animation: popIn 0.18s ease;
+  }
+
+  /* White Popup Modal for (?) Help */
+  .help-modal-backdrop {
+    position: fixed; inset: 0; z-index: 200; background: rgba(12, 10, 28, 0.72);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .help-modal-backdrop.open { display: flex; }
+  .help-modal-card {
+    background: #ffffff; color: #1f1b38;
+    border-radius: 20px; width: 100%; max-width: 380px;
+    padding: 22px 22px 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    animation: popIn 0.18s ease;
+  }
+  @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .help-modal-title {
+    font-size: 1.05rem; font-weight: 800; color: #19162e; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .help-modal-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mint); display: inline-block; }
+  .help-modal-body { font-size: 0.84rem; color: #474266; line-height: 1.65; margin-bottom: 18px; white-space: pre-line; }
+  .help-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .help-btn-ok {
+    background: var(--mint-grad); color: #131024; border: none;
+    border-radius: 999px; padding: 8px 22px; font-size: 0.8rem; font-weight: 800;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(0, 240, 168, 0.35);
+  }
+
+  /* Inputs */
+  .form-group { margin-bottom: 12px; position: relative; }
+  .form-group label {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.74rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 600;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  input[type="text"], input[type="number"], input[type="date"], select {
+    width: 100%; background: var(--bg-deep); border: 1px solid rgba(0, 240, 168, 0.32);
+    color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus, select:focus { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(0, 240, 168, 0.14); }
+
+  /* Autocomplete Dropdown */
+  .suggest-list {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 120;
+    background: #17142b; border: 1px solid var(--mint); border-radius: 12px;
+    max-height: 210px; overflow-y: auto; margin-top: 4px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.65); display: none;
+  }
+  .suggest-list.open { display: block; }
+  .suggest-item {
+    padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,0.06);
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 0.83rem;
+  }
+  .suggest-item:last-child { border-bottom: none; }
+  .suggest-item:hover, .suggest-item:active { background: rgba(0, 240, 168, 0.16); }
+  .suggest-code { font-family: monospace; font-weight: 700; color: var(--mint); min-width: 56px; }
+  .suggest-meta { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
+
+  .seg-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg-btn {
+    background: var(--bg-deep); border: 1px solid var(--border); color: var(--text-muted);
+    padding: 9px 4px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+  }
+  .seg-btn.active[data-val="nisa"] { background: rgba(0,240,168,0.18); border-color: var(--nisa); color: var(--nisa); }
+  .seg-btn.active[data-val="tokutei"] { background: rgba(0,198,255,0.18); border-color: var(--tokutei); color: var(--cyan); }
+  .seg-btn.active[data-val="ippan"] { background: rgba(255,179,71,0.2); border-color: var(--ippan); color: var(--ippan); }
+
+  .preview-box {
+    background: var(--bg-deep); border: 1px solid var(--border-mint); border-radius: 12px;
+    padding: 10px 12px; font-size: 0.78rem; margin: 10px 0 14px;
+  }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 0.82rem; }
+  .month-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 8px; }
+  .month-btn {
+    background: var(--bg-deep); border: 1px solid var(--border); color: var(--text-muted);
+    padding: 7px 0; border-radius: 10px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+  }
+  .month-btn.active { background: var(--mint-grad); border-color: transparent; color: var(--bg-deep); font-weight: 800; }
+  .help-note { font-size: 0.72rem; color: var(--text-muted); margin-top: 6px; line-height: 1.45; }
+  .sync-btn {
+    background: rgba(0, 240, 168, 0.12); border: 1px solid rgba(0, 240, 168, 0.4);
+    color: var(--mint); border-radius: 999px; padding: 5px 10px; font-size: 0.7rem; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s;
+  }
+  .sync-btn:active { transform: scale(0.95); }
+  .sync-btn.loading { opacity: 0.65; pointer-events: none; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .spin { display: inline-block; animation: spin 0.9s linear infinite; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">¥</div>
+    <h1>配当モニター</h1>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <button class="sync-btn" id="headerSyncBtn" onclick="syncPricesFromGas()" title="GASから最新株価・為替を取得">
+      <span id="headerSyncIcon">↻</span> 株価更新
+    </button>
+    <div class="pill-toggle" id="taxModeToggle">
+      <button class="active" data-mode="after">税引後</button>
+      <button data-mode="before">税引前</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 1. HOME TAB -->
+  <section id="tab-home" class="tab-panel active">
+    <div class="card card-hero">
+      <div class="card-header">
+        <div class="card-title">年間配当サマリー（<span id="homeTaxModeLabel">税引後</span>）</div>
+        <div class="card-header-right">
+          <span class="nisa-ribbon" id="homeNisaSave">NISA節税 ¥0</span>
+          <button class="help-btn" onclick="openHelp('summary')" aria-label="説明">?</button>
+        </div>
+      </div>
+      <div class="hero-amount" id="homeAnnualDiv">¥0</div>
+      <div class="hero-sub">
+        <span>月平均: <strong id="homeMonthlyDiv">¥0</strong></span>
+        <span>評価額: <strong id="homeTotalValue">¥0</strong></span>
+        <span>含み損益: <strong id="homeGainLoss">¥0</strong></span>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric-box">
+          <div class="metric-box-top">
+            <div class="label">全体 取得利回り（<span class="taxModeShort">税引後</span>）</div>
+            <button class="help-btn" style="width:18px;height:18px;font-size:0.65rem;" onclick="openHelp('acqYield')">?</button>
+          </div>
+          <div class="val" id="homeTotalAcqYield" style="color:var(--mint);">0.00%</div>
+          <div class="sub" id="homeTotalAcqSub">取得額合計: ¥0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-box-top">
+            <div class="label">全体 現在利回り（<span class="taxModeShort">税引後</span>）</div>
+            <button class="help-btn" style="width:18px;height:18px;font-size:0.65rem;" onclick="openHelp('curYield')">?</button>
+          </div>
+          <div class="val" id="homeTotalCurYield" style="color:var(--cyan);">0.00%</div>
+          <div class="sub" id="homeTotalCurSub">評価額合計: ¥0</div>
+        </div>
+      </div>
+
+      <div class="ratio-bar" id="homeAccountBar"></div>
+      <div class="ratio-legend" id="homeAccountLegend"></div>
+    </div>
+
+    <!-- 一般口座・確定申告ライン監視 -->
+    <div class="card alert-card" id="taxAlertCard">
+      <div class="card-header">
+        <div class="card-title">
+          <span id="alertYearTitle">2026</span>年 一般口座・確定申告監視
+          <span class="alert-badge safe" id="alertBadge">安全圏</span>
+        </div>
+        <div class="card-header-right">
+          <button class="btn btn-outline btn-sm" onclick="openTaxEventModal()">＋ 損益</button>
+          <button class="help-btn" onclick="openHelp('taxAlert')" aria-label="説明">?</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <div style="font-size:1.2rem;font-weight:800;" id="alertTotalText">¥0 <span style="font-size:0.76rem;font-weight:500;color:var(--text-muted);">/ ¥200,000</span></div>
+        <div style="font-size:0.76rem;font-weight:700;" id="alertRemainText">残り枠 ¥200,000</div>
+      </div>
+      <div class="progress-track" id="alertProgressTrack"></div>
+      <div class="breakdown-list" id="alertBreakdown"></div>
+    </div>
+
+    <!-- 生活費カバー率 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">生活費カバー率</div>
+        <div class="card-header-right">
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('settings')">編集</button>
+          <button class="help-btn" onclick="openHelp('livingCover')" aria-label="説明">?</button>
+        </div>
+      </div>
+      <div id="livingExpenseList"></div>
+      <div class="help-note" id="livingNextGoal"></div>
+    </div>
+  </section>
+
+  <!-- 2. ANALYSIS TAB -->
+  <section id="tab-analysis" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">保有割合（銘柄合算・円グラフ）</div>
+        <div class="card-header-right">
+          <div class="pill-toggle" id="pieModeToggle">
+            <button class="active" data-mode="current">評価額</button>
+            <button data-mode="cost">取得額</button>
+          </div>
+          <button class="help-btn" onclick="openHelp('pieChart')" aria-label="説明">?</button>
+        </div>
+      </div>
+      <div class="pie-wrap" id="pieChartContainer"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">月別配当グラフ（口座別）</div>
+        <button class="help-btn" onclick="openHelp('monthlyChart')" aria-label="説明">?</button>
+      </div>
+      <div class="chips" id="monthFilterChips">
+        <button class="chip active" data-acc="all">すべて</button>
+        <button class="chip" data-acc="nisa">NISA</button>
+        <button class="chip" data-acc="tokutei">特定</button>
+        <button class="chip" data-acc="ippan">一般</button>
+      </div>
+      <div id="monthlyChartContainer" style="width:100%;overflow-x:auto;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">利回り分析（取得 vs 現在）</div>
+        <button class="help-btn" onclick="openHelp('yieldAnalysis')" aria-label="説明">?</button>
+      </div>
+      <div class="toggle-row" style="margin-bottom:10px;">
+        <span style="font-size:0.78rem;color:var(--text-muted);">無分配銘柄（配当0円）を全体利回りから除外</span>
+        <label class="mint-switch">
+          <input type="checkbox" id="excludeZeroDivToggle" checked onchange="renderAll()">
+          <span class="mint-slider"></span>
+        </label>
+      </div>
+      <div class="metric-grid" id="analysisOverallYields"></div>
+      <div class="chips" id="rankSortChips" style="margin-top:8px;">
+        <button class="chip active" data-sort="acqYield">取得利回り順</button>
+        <button class="chip" data-sort="curYield">現在利回り順</button>
+        <button class="chip" data-sort="div">年間配当順</button>
+      </div>
+      <div id="yieldRankingList"></div>
+    </div>
+  </section>
+
+  <!-- 3. HOLDINGS TAB -->
+  <section id="tab-holdings" class="tab-panel">
+    <div class="card" style="padding:12px 14px;">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div class="card-title">保有銘柄一覧（銘柄ごとにまとめ表示）</div>
+        <div class="card-header-right">
+          <button class="btn btn-primary btn-sm" onclick="openHoldingModal()">＋ 登録</button>
+          <button class="help-btn" onclick="openHelp('holdings')" aria-label="説明">?</button>
+        </div>
+      </div>
+      <div class="chips" id="holdingFilterChips" style="margin-bottom:0;">
+        <button class="chip active" data-acc="all">すべて</button>
+        <button class="chip" data-acc="nisa">NISA</button>
+        <button class="chip" data-acc="tokutei">特定</button>
+        <button class="chip" data-acc="ippan">一般</button>
+      </div>
+    </div>
+    <div id="holdingsList"></div>
+  </section>
+
+  <!-- 4. SETTINGS TAB -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">基本設定・為替・アラート基準</div>
+        <button class="help-btn" onclick="openHelp('basicSettings')" aria-label="説明">?</button>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>USD/JPY 換算レート (円)</label>
+          <input type="number" id="setUsdJpy" step="0.1" onchange="saveSettings()">
+        </div>
+        <div class="form-group">
+          <label>確定申告アラート基準 (円)</label>
+          <input type="number" id="setAlertLimit" step="10000" onchange="saveSettings()">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>監視対象年</label>
+        <select id="setTaxYear" onchange="saveSettings()">
+          <option value="2025">2025年</option>
+          <option value="2026">2026年</option>
+          <option value="2027">2027年</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">生活費カバー項目</div>
+        <div class="card-header-right">
+          <button class="btn btn-outline btn-sm" onclick="addLivingExpense()">＋ 追加</button>
+          <button class="help-btn" onclick="openHelp('livingCover')" aria-label="説明">?</button>
+        </div>
+      </div>
+      <div id="settingsExpenseList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">株価・為替 自動更新（GAS連携）</div>
+        <button class="help-btn" onclick="openHelp('gasSync')" aria-label="説明">?</button>
+      </div>
+      <div class="form-group">
+        <label>GAS ウェブアプリURL</label>
+        <input type="text" id="setGasUrl" placeholder="https://script.google.com/macros/s/.../exec" onchange="saveSettings()">
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-primary" style="flex:1;" id="settingsSyncBtn" onclick="syncPricesFromGas()">今すぐ株価・為替を更新</button>
+      </div>
+      <div class="help-note" id="gasLastSyncText">最終更新: 未実行</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">証券会社CSVインポート</div>
+        <button class="help-btn" onclick="openHelp('csvImport')" aria-label="説明">?</button>
+      </div>
+      <input type="file" id="csvFileInput" accept=".csv" multiple style="display:none" onchange="handleCsvUpload(event)">
+      <button class="btn btn-primary" style="width:100%;" onclick="document.getElementById('csvFileInput').click()">SBI / 楽天 CSVを選択して取り込む</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">データバックアップ（JSON）</div>
+        <button class="help-btn" onclick="openHelp('backup')" aria-label="説明">?</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline" style="flex:1;" onclick="exportJson()">JSON書き出し</button>
+        <button class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('jsonFileInput').click()">JSON読み込み</button>
+        <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importJson(event)">
+      </div>
+      <button class="btn btn-danger" style="width:100%;margin-top:10px;" onclick="resetSampleData()">初期サンプルデータに戻す</button>
+    </div>
+  </section>
+</main>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+  <button class="nav-tab active" data-tab="home" onclick="switchTab('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+    ホーム
+  </button>
+  <button class="nav-tab" data-tab="analysis" onclick="switchTab('analysis')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+    分析
+  </button>
+  <div class="nav-fab-wrap">
+    <button class="nav-fab" onclick="openHoldingModal()" aria-label="銘柄登録">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </div>
+  <button class="nav-tab" data-tab="holdings" onclick="switchTab('holdings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+    銘柄
+  </button>
+  <button class="nav-tab" data-tab="settings" onclick="switchTab('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    設定
+  </button>
+</nav>
+
+<!-- 白カード型 ヘルプ説明ポップアップ -->
+<div class="help-modal-backdrop" id="helpModal" onclick="if(event.target===this)closeHelp()">
+  <div class="help-modal-card">
+    <div class="help-modal-title"><span class="help-modal-dot"></span><span id="helpModalTitle">項目について</span></div>
+    <div class="help-modal-body" id="helpModalBody"></div>
+    <div class="help-modal-actions">
+      <button class="help-btn-ok" onclick="closeHelp()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- 銘柄詳細モーダル（口座別内訳ビュー） -->
+<div class="modal-backdrop" id="detailModal" onclick="if(event.target===this)closeDetailModal()">
+  <div class="modal-sheet">
+    <div class="card-header">
+      <div>
+        <div style="font-size:0.74rem;color:var(--mint);font-family:monospace;font-weight:700;" id="detailCode"></div>
+        <div style="font-size:1.05rem;font-weight:800;color:var(--text);" id="detailName"></div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="closeDetailModal()">閉じる</button>
+    </div>
+
+    <div class="detail-summary" id="detailSummaryBox"></div>
+
+    <div class="card-header" style="margin-bottom:8px;">
+      <div class="card-title">口座別の保有状況</div>
+      <button class="btn btn-outline btn-sm" id="btnAddSameStockAccount">＋ 別口座で追加</button>
+    </div>
+    <div id="detailAccountList"></div>
+  </div>
+</div>
+
+<!-- 銘柄登録・編集モーダル -->
+<div class="modal-backdrop" id="holdingModal" onclick="if(event.target===this)closeHoldingModal()">
+  <div class="modal-sheet">
+    <div class="card-header">
+      <div class="card-title" id="holdingModalTitle" style="font-size:1rem;color:var(--text);">銘柄を登録</div>
+      <div class="card-header-right">
+        <button class="help-btn" onclick="openHelp('holdingForm')" aria-label="説明">?</button>
+        <button class="btn btn-secondary btn-sm" onclick="closeHoldingModal()">閉じる</button>
+      </div>
+    </div>
+    <input type="hidden" id="editHoldingId">
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>企業コード / ティッカー</label>
+        <input type="text" id="inpCode" placeholder="例: 8306, VYM" autocomplete="off" oninput="onCodeOrNameInput('code')">
+        <div class="suggest-list" id="suggestCode"></div>
+      </div>
+      <div class="form-group">
+        <label>資産区分</label>
+        <select id="inpAssetClass" onchange="onAssetClassChange()">
+          <option value="jp_stock">日本株 (JPY)</option>
+          <option value="us_stock">米国株・ETF (USD)</option>
+          <option value="fund">投資信託 (1万口)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>企業名 / ファンド名（1文字目から候補表示）</label>
+      <input type="text" id="inpName" placeholder="例: 三菱、トヨタ、オルカン" autocomplete="off" oninput="onCodeOrNameInput('name')">
+      <div class="suggest-list" id="suggestName"></div>
+    </div>
+
+    <div class="form-group">
+      <label>口座区分</label>
+      <div class="seg-group" id="accSegGroup">
+        <button type="button" class="seg-btn active" data-val="nisa" onclick="selectAccountType('nisa')">NISA</button>
+        <button type="button" class="seg-btn" data-val="tokutei" onclick="selectAccountType('tokutei')">特定口座</button>
+        <button type="button" class="seg-btn" data-val="ippan" onclick="selectAccountType('ippan')">一般口座</button>
+      </div>
+    </div>
+
+    <div id="ippanAlertOption" class="toggle-row" style="display:none;background:rgba(255,179,71,0.12);padding:8px 12px;border-radius:12px;margin-bottom:10px;">
+      <span style="font-size:0.78rem;color:var(--ippan);font-weight:700;">確定申告アラートの集計に含める</span>
+      <label class="mint-switch">
+        <input type="checkbox" id="inpCountAlert" checked onchange="updateFormPreview()">
+        <span class="mint-slider"></span>
+      </label>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label id="lblQuantity">保有株数</label>
+        <input type="number" id="inpQty" step="any" placeholder="100" oninput="updateFormPreview()">
+      </div>
+      <div class="form-group">
+        <label id="lblAnnualDiv">年間配当 (1株あたり)</label>
+        <input type="number" id="inpDiv" step="any" placeholder="60" oninput="onDividendInput()">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label id="lblAvgCost">取得単価</label>
+        <input type="number" id="inpAvgCost" step="any" placeholder="1200" oninput="updateFormPreview()">
+      </div>
+      <div class="form-group">
+        <label id="lblCurPrice">現在株価（現在利回り用）</label>
+        <input type="number" id="inpCurPrice" step="any" placeholder="1600" oninput="updateFormPreview()">
+      </div>
+    </div>
+
+    <!-- 配当支払月（自動選択＆必要なときだけ手動調整） -->
+    <div class="form-group">
+      <label>配当支払月（自動選択）</label>
+      <div class="auto-month-bar">
+        <div id="payMonthSummaryText" style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;"></div>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnResetAutoMonth" style="display:none;padding:4px 9px;" onclick="resetToAutoPayMonths()">自動に戻す</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnToggleMonthPicker" style="padding:4px 9px;" onclick="toggleMonthPicker()">手動変更</button>
+        </div>
+      </div>
+      <div class="month-grid" id="payMonthGrid" style="display:none;"></div>
+    </div>
+
+    <div class="preview-box" id="formPreviewBox">数値を入れると取得利回り・現在利回り・手取り額をプレビューします。</div>
+
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-danger" id="btnDeleteHolding" style="display:none;" onclick="deleteHolding()">削除</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="saveHolding()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 一般口座 売却益・為替差益 追加モーダル -->
+<div class="modal-backdrop" id="taxEventModal" onclick="if(event.target===this)closeTaxEventModal()">
+  <div class="modal-sheet">
+    <div class="card-header">
+      <div class="card-title" style="font-size:1rem;color:var(--text);">一般口座 損益・為替差益の記録</div>
+      <div class="card-header-right">
+        <button class="help-btn" onclick="openHelp('taxAlert')" aria-label="説明">?</button>
+        <button class="btn btn-secondary btn-sm" onclick="closeTaxEventModal()">閉じる</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>所得区分</label>
+      <select id="evtCategory" onchange="toggleFxCalc()">
+        <option value="capital_gain">一般口座 株式売却損益（株式グループ）</option>
+        <option value="fx_gain">外貨 為替差益（雑所得グループ）</option>
+        <option value="other_misc">その他 雑所得</option>
+      </select>
+    </div>
+
+    <div id="fxHelperBox" style="display:none;background:var(--bg-deep);border:1px solid var(--border-mint);border-radius:12px;padding:10px;margin-bottom:12px;">
+      <div style="font-size:0.74rem;color:var(--mint);font-weight:700;margin-bottom:6px;">為替差益 簡易計算アシスト</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+        <input type="number" id="fxAmount" placeholder="外貨額" oninput="calcFxHelper()">
+        <input type="number" id="fxBuyRate" placeholder="取得レート" step="0.1" oninput="calcFxHelper()">
+        <input type="number" id="fxSellRate" placeholder="売却レート" step="0.1" oninput="calcFxHelper()">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>発生日</label>
+        <input type="date" id="evtDate">
+      </div>
+      <div class="form-group">
+        <label>金額（損失はマイナス入力）</label>
+        <input type="number" id="evtAmount" placeholder="例: 50000 または -20000">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>メモ・銘柄名</label>
+      <input type="text" id="evtLabel" placeholder="例: 米国株一部売却 / 外貨円転">
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:14px;" onclick="saveTaxEvent()">記録を追加する</button>
+
+    <div class="card-title" style="margin-bottom:6px;">登録済みの履歴</div>
+    <div id="taxEventHistoryList"></div>
+  </div>
+</div>
+
+<!-- CSVインポート確認モーダル -->
+<div class="modal-backdrop" id="csvModal" onclick="if(event.target===this)closeCsvModal()">
+  <div class="modal-sheet">
+    <div class="card-header">
+      <div class="card-title" style="font-size:1rem;color:var(--text);">CSVインポート確認</div>
+      <button class="btn btn-secondary btn-sm" onclick="closeCsvModal()">閉じる</button>
+    </div>
+    <div id="csvPreviewContent" style="font-size:0.82rem;margin-bottom:14px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-secondary" style="flex:1;" onclick="closeCsvModal()">キャンセル</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="applyCsvImport()">この内容で反映</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 項目別ヘルプテキスト辞書 =====
+const HELP_TEXTS = {
+  summary: {
+    title: '年間配当サマリーについて',
+    body: '保有銘柄すべての年間配当合計を表示します。\n\n・税引後モード：特定口座は20.315%控除（米国株は現地10%＋国内20.315%）、NISA口座は日本株0%・米国株10%で実質手取りを自動計算します。\n・NISA節税：NISA口座で保有していることで浮いている国内税金（20.315%）の年間目安です。'
+  },
+  acqYield: {
+    title: '全体 取得利回り（購入単価ベース）',
+    body: '「年間配当合計 ÷ 取得額合計」で算出する、自分の購入単価に対する実質利回りです。\n\n安く仕込んだ銘柄が増配すると数値がどんどん育つため、長期高配当投資の成果を測る指標として役立ちます。'
+  },
+  curYield: {
+    title: '全体 現在利回り（現在株価ベース）',
+    body: '「年間配当合計 ÷ 現在の評価額合計」で算出する、今の株価水準で見た利回りです。\n\n株価が大きく上昇している場合は取得利回りより低く表示されます。現在株価が未入力の銘柄は取得単価で代用します。'
+  },
+  taxAlert: {
+    title: '一般口座・確定申告ライン監視',
+    body: '会社員の「給与以外の所得20万円超ルール」を目安に、確定申告リスクを2段階（80%で注意・100%で超過）で監視します。\n\n・株式グループ（一般口座の配当＋売却損益）\n・雑所得グループ（外貨為替差益＋その他）\n\n税制上、株式の売却損と為替差益は損益通算できないため、各グループごとに0円未満を切り捨てて合算しています。\n※住民税は20万円以下でも原則申告対象です。'
+  },
+  livingCover: {
+    title: '生活費カバー率の仕組み',
+    body: '年間配当の月平均額を、登録した固定費（通信費・光熱費など）の上から順番に自動で充当します。\n\n「達成」バッジを増やしていくことで、配当金が日々の生活をどれだけ支えているか実感でき、次の投資目標額もわかります。'
+  },
+  pieChart: {
+    title: '保有割合（銘柄合算・円グラフ）',
+    body: '同じ銘柄を複数口座（NISA・特定・一般）で保有している場合も1銘柄に自動で合算し、ポートフォリオ内のバランスを可視化します（上位7銘柄＋その他）。\n\n右上のスイッチで「評価額ベース」と「取得額ベース」を切り替えられます。'
+  },
+  monthlyChart: {
+    title: '月別配当グラフ（口座別）',
+    body: '各銘柄の年間配当を支払月で均等割し、1月〜12月の受取見込みを口座区分ごとの積み上げ棒グラフで表示します。\n\nチップで「一般」だけ絞り込むと、確定申告対象になる配当がどの月に集中しているか確認できます。'
+  },
+  yieldAnalysis: {
+    title: '利回り分析と無分配除外',
+    body: '同じ銘柄は口座をまたいで合算したうえで、「取得利回り」と「現在利回り」をランキング表示します。各行をタップすると口座別の詳細を確認できます。\n\n「無分配銘柄を除外」をONにすると、オルカン等の配当0円ファンドを分母から外し、高配当株単体の正確な利回りを確認できます。'
+  },
+  holdings: {
+    title: '保有銘柄一覧（まとめ表示＆詳細）',
+    body: '同じ銘柄をNISA・特定・一般など複数口座で保有していても、一覧では1つのカードにまとめて表示します。\n\nカードをタップすると「銘柄詳細」が開き、口座ごとの株数・取得単価・配当額・利回りの確認や、口座ごとの編集・別口座への追加が行えます。'
+  },
+  holdingForm: {
+    title: '銘柄登録・候補検索・支払月の自動選択',
+    body: '「企業コード」または「企業名」のどちらに1文字入力しても候補リストが表示され、選択するとコード・企業名・資産区分・参考株価・参考配当が自動反映されます。\n\n配当支払月も銘柄マスターや資産区分（日本株は6・12月、米国株は3・6・9・12月など）から自動選択されます。異なる決算月の銘柄だけ「手動変更」で調整できます。'
+  },
+  basicSettings: {
+    title: '基本設定・為替・監視年',
+    body: '・USD/JPYレート：米国株や米国ETFの評価額・配当金を円換算する際の基準レートです。\n・確定申告アラート基準：初期値は200,000円です。状況に合わせて変更できます。\n・監視対象年：年を切り替えると、その年に登録された売却損益・為替差益のみが集計されます。'
+  },
+  csvImport: {
+    title: '証券会社CSVインポート仕様',
+    body: 'SBI証券（国内CSV＋外国株CSVの2ファイル同時選択可）および楽天証券（保有商品一覧CSV）に対応しています。\n\n文字コード（Shift_JIS / UTF-8）を自動判定し、新規銘柄は銘柄マスターから支払月を自動設定。既存銘柄は手入力した配当・支払月・アラート設定を維持したまま株数・単価を更新します。'
+  },
+  gasSync: {
+    title: '株価・為替 自動更新（GAS連携）',
+    body: 'Googleスプレッドシートの GOOGLEFINANCE 関数と Apps Script（GAS）を使い、日本株・米国株の最新株価とUSD/JPY為替レートをワンタップで一括更新します。\n\n・投資信託はGOOGLEFINANCE非対応のため、CSV取り込みまたは手入力で更新してください。\n・初回のみGASを「ウェブアプリ（全員アクセス可）」でデプロイし、発行されたURLをここに貼り付けてください。'
+  },
+  backup: {
+    title: 'データ保存とJSONバックアップ',
+    body: '入力したデータはすべてお使いの端末のブラウザ内（LocalStorage）にのみ保存され、外部サーバーへ送信されません。\n\n機種変更時やブラウザ履歴削除に備え、定期的に「JSON書き出し」でバックアップファイルを保存しておくことをおすすめします。'
+  }
+};
+
+function openHelp(key) {
+  const info = HELP_TEXTS[key];
+  if (!info) return;
+  document.getElementById('helpModalTitle').textContent = info.title;
+  document.getElementById('helpModalBody').textContent = info.body;
+  document.getElementById('helpModal').classList.add('open');
+}
+function closeHelp() { document.getElementById('helpModal').classList.remove('open'); }
+
+// ===== 内蔵銘柄マスター辞書 =====
+const STOCK_MASTER = [
+  { code: "8306", name: "三菱UFJフィナンシャル・グループ", kana: "みつびしゆーえふじぇい", assetClass: "jp_stock", payMonths: [6,12], refPrice: 1850, refDiv: 60 },
+  { code: "8316", name: "三井住友フィナンシャルグループ", kana: "みついすみとも", assetClass: "jp_stock", payMonths: [6,12], refPrice: 3650, refDiv: 120 },
+  { code: "8411", name: "みずほフィナンシャルグループ", kana: "みずほ", assetClass: "jp_stock", payMonths: [6,12], refPrice: 3800, refDiv: 130 },
+  { code: "8058", name: "三菱商事", kana: "みつびししょうじ", assetClass: "jp_stock", payMonths: [6,12], refPrice: 2800, refDiv: 100 },
+  { code: "8031", name: "三井物産", kana: "みついぶっさん", assetClass: "jp_stock", payMonths: [6,12], refPrice: 3100, refDiv: 100 },
+  { code: "8001", name: "伊藤忠商事", kana: "いとうちゅう", assetClass: "jp_stock", payMonths: [6,12], refPrice: 7500, refDiv: 200 },
+  { code: "8053", name: "住友商事", kana: "すみともしょうじ", assetClass: "jp_stock", payMonths: [6,12], refPrice: 3400, refDiv: 130 },
+  { code: "8002", name: "丸紅", kana: "まるべに", assetClass: "jp_stock", payMonths: [6,12], refPrice: 2400, refDiv: 90 },
+  { code: "8593", name: "三菱HCキャピタル", kana: "みつびしえいちしー", assetClass: "jp_stock", payMonths: [6,12], refPrice: 1050, refDiv: 40 },
+  { code: "8591", name: "オリックス", kana: "おりっくす", assetClass: "jp_stock", payMonths: [6,12], refPrice: 3300, refDiv: 100 },
+  { code: "9432", name: "日本電信電話 (NTT)", kana: "にほんてんしんでんわ えぬてぃーてぃー", assetClass: "jp_stock", payMonths: [6,12], refPrice: 155, refDiv: 5.2 },
+  { code: "9433", name: "KDDI", kana: "けーでぃーでぃーあい", assetClass: "jp_stock", payMonths: [6,12], refPrice: 4800, refDiv: 145 },
+  { code: "9434", name: "ソフトバンク", kana: "そふとばんく", assetClass: "jp_stock", payMonths: [6,12], refPrice: 200, refDiv: 8.6 },
+  { code: "2914", name: "日本たばこ産業 (JT)", kana: "にほんたばこ じぇいてぃー", assetClass: "jp_stock", payMonths: [3,9], refPrice: 4100, refDiv: 194 },
+  { code: "7203", name: "トヨタ自動車", kana: "とよたじどうしゃ", assetClass: "jp_stock", payMonths: [6,12], refPrice: 2700, refDiv: 90 },
+  { code: "7267", name: "本田技研工業 (ホンダ)", kana: "ほんだ", assetClass: "jp_stock", payMonths: [6,12], refPrice: 1450, refDiv: 68 },
+  { code: "7270", name: "SUBARU", kana: "すばる", assetClass: "jp_stock", payMonths: [6,12], refPrice: 2600, refDiv: 96 },
+  { code: "8766", name: "東京海上ホールディングス", kana: "とうきょうかいじょう", assetClass: "jp_stock", payMonths: [6,12], refPrice: 5600, refDiv: 162 },
+  { code: "8725", name: "MS&ADインシュアランス", kana: "えむえすあんどえーでぃー", assetClass: "jp_stock", payMonths: [6,12], refPrice: 3400, refDiv: 145 },
+  { code: "4502", name: "武田薬品工業", kana: "たけだやくひん", assetClass: "jp_stock", payMonths: [6,12], refPrice: 4200, refDiv: 196 },
+  { code: "4503", name: "アステラス製薬", kana: "あすてらす", assetClass: "jp_stock", payMonths: [6,12], refPrice: 1650, refDiv: 74 },
+  { code: "1928", name: "積水ハウス", kana: "せきすいはうす", assetClass: "jp_stock", payMonths: [4,10], refPrice: 3700, refDiv: 129 },
+  { code: "1925", name: "大和ハウス工業", kana: "だいわはうす", assetClass: "jp_stock", payMonths: [6,12], refPrice: 4500, refDiv: 145 },
+  { code: "4005", name: "住友化学", kana: "すみともかがく", assetClass: "jp_stock", payMonths: [6,12], refPrice: 380, refDiv: 9 },
+  { code: "4205", name: "日本ゼオン", kana: "にほんぜおん", assetClass: "jp_stock", payMonths: [6,12], refPrice: 1450, refDiv: 70 },
+  { code: "5201", name: "AGC", kana: "えーじーしー", assetClass: "jp_stock", payMonths: [3,9], refPrice: 4600, refDiv: 210 },
+  { code: "5401", name: "日本製鉄", kana: "にほんせいてつ", assetClass: "jp_stock", payMonths: [6,12], refPrice: 3100, refDiv: 160 },
+  { code: "5411", name: "JFEホールディングス", kana: "じぇいえふいー", assetClass: "jp_stock", payMonths: [6,12], refPrice: 1900, refDiv: 100 },
+  { code: "5020", name: "ENEOSホールディングス", kana: "えねおす", assetClass: "jp_stock", payMonths: [6,12], refPrice: 820, refDiv: 26 },
+  { code: "1605", name: "INPEX", kana: "いんぺっくす", assetClass: "jp_stock", payMonths: [3,9], refPrice: 2050, refDiv: 86 },
+  { code: "9101", name: "日本郵船", kana: "にほんゆうせん", assetClass: "jp_stock", payMonths: [6,12], refPrice: 5100, refDiv: 260 },
+  { code: "9104", name: "商船三井", kana: "しょうせんみつい", assetClass: "jp_stock", payMonths: [6,12], refPrice: 5200, refDiv: 300 },
+  { code: "6301", name: "小松製作所 (コマツ)", kana: "こまつ", assetClass: "jp_stock", payMonths: [6,12], refPrice: 4200, refDiv: 167 },
+  { code: "6501", name: "日立製作所", kana: "ひたち", assetClass: "jp_stock", payMonths: [6,12], refPrice: 3900, refDiv: 40 },
+  { code: "6758", name: "ソニーグループ", kana: "そにー", assetClass: "jp_stock", payMonths: [6,12], refPrice: 3100, refDiv: 20 },
+  { code: "7974", name: "任天堂", kana: "にんてんどう", assetClass: "jp_stock", payMonths: [6,12], refPrice: 8500, refDiv: 129 },
+  { code: "9076", name: "セイノーホールディングス", kana: "せいのー", assetClass: "jp_stock", payMonths: [6,12], refPrice: 2350, refDiv: 100 },
+  { code: "3291", name: "飯田グループホールディングス", kana: "いいだぐるーぷ", assetClass: "jp_stock", payMonths: [6,12], refPrice: 2300, refDiv: 90 },
+  { code: "7751", name: "キヤノン", kana: "きやのん", assetClass: "jp_stock", payMonths: [3,9], refPrice: 4900, refDiv: 155 },
+  { code: "4578", name: "大塚ホールディングス", kana: "おおつか", assetClass: "jp_stock", payMonths: [3,9], refPrice: 8200, refDiv: 120 },
+  { code: "2503", name: "キリンホールディングス", kana: "きりん", assetClass: "jp_stock", payMonths: [3,9], refPrice: 2150, refDiv: 71 },
+  { code: "3003", name: "ヒューリック", kana: "ひゅーりっく", assetClass: "jp_stock", payMonths: [3,9], refPrice: 1450, refDiv: 54 },
+  { code: "VYM", name: "バンガード 米国高配当株式ETF", kana: "ぶいわいえむ", assetClass: "us_stock", payMonths: [3,6,9,12], refPrice: 128, refDiv: 3.6 },
+  { code: "HDV", name: "iシェアーズ コア米国高配当株ETF", kana: "えいちでぃーぶい", assetClass: "us_stock", payMonths: [3,6,9,12], refPrice: 116, refDiv: 3.9 },
+  { code: "SPYD", name: "SPDR ポートフォリオS&P500高配当ETF", kana: "えすぴーわいでぃー", assetClass: "us_stock", payMonths: [3,6,9,12], refPrice: 44, refDiv: 1.9 },
+  { code: "VIG", name: "バンガード 米国増配株式ETF", kana: "ぶいあいじー", assetClass: "us_stock", payMonths: [3,6,9,12], refPrice: 196, refDiv: 3.4 },
+  { code: "VOO", name: "バンガード S&P500 ETF", kana: "ぶいおーおー", assetClass: "us_stock", payMonths: [3,6,9,12], refPrice: 545, refDiv: 6.8 },
+  { code: "AAPL", name: "Apple Inc.", kana: "あっぷる", assetClass: "us_stock", payMonths: [2,5,8,11], refPrice: 230, refDiv: 1.0 },
+  { code: "MSFT", name: "Microsoft Corp.", kana: "まいくろそふと", assetClass: "us_stock", payMonths: [3,6,9,12], refPrice: 425, refDiv: 3.3 },
+  { code: "KO", name: "The Coca-Cola Company", kana: "こかこーら", assetClass: "us_stock", payMonths: [4,7,10,12], refPrice: 64, refDiv: 1.94 },
+  { code: "JNJ", name: "Johnson & Johnson", kana: "じょんそん", assetClass: "us_stock", payMonths: [3,6,9,12], refPrice: 155, refDiv: 4.96 },
+  { code: "PG", name: "Procter & Gamble", kana: "ぴーあんどじー", assetClass: "us_stock", payMonths: [2,5,8,11], refPrice: 170, refDiv: 4.0 },
+  { code: "ORUKAN", name: "eMAXIS Slim 全世界株式(オール・カントリー)", kana: "おるかん ぜんせかい", assetClass: "fund", payMonths: [], refPrice: 26500, refDiv: 0 },
+  { code: "SP500", name: "eMAXIS Slim 米国株式(S&P500)", kana: "えすあんどぴー べいこく", assetClass: "fund", payMonths: [], refPrice: 32500, refDiv: 0 },
+  { code: "8SHISAN", name: "eMAXIS Slim バランス(8資産均等型)", kana: "はちしさん ばらんす", assetClass: "fund", payMonths: [], refPrice: 16500, refDiv: 0 },
+  { code: "SBISCHD", name: "SBI・S・米国高配当株式ファンド(年4回決算型)", kana: "えすびーあい べいこくこうはいとう", assetClass: "fund", payMonths: [3,6,9,12], refPrice: 10800, refDiv: 380 }
+];
+
+const PIE_COLORS = ['#00f0a8','#00d2ff','#7c5cff','#ffb347','#ff5e8e','#4ee6c0','#a78bfa','#60a5fa','#6b668a'];
+const ACC_ORDER = { nisa: 0, tokutei: 1, ippan: 2 };
+const ACC_LABELS = { nisa: 'NISA', tokutei: '特定', ippan: '一般' };
+const STORAGE_KEY = 'dividend_monitor_v2_data';
+
+const DEFAULT_DATA = {
+  settings: {
+    usdJpy: 150,
+    taxAlertLimit: 200000,
+    taxYear: 2026,
+    gasUrl: '',
+    lastSyncAt: '',
+    livingExpenses: [
+      { id: 'exp_1', name: '通信費', monthlyAmount: 3500 },
+      { id: 'exp_2', name: '水道代', monthlyAmount: 5500 },
+      { id: 'exp_3', name: '電気代', monthlyAmount: 14000 },
+      { id: 'exp_4', name: 'ガソリン代', monthlyAmount: 9000 }
+    ]
+  },
+  holdings: [
+    // 三菱UFJをNISAと特定口座の両方で保有するサンプル（まとめ表示＆詳細確認用）
+    { id: 'h1', key: 'sbi_jp_8306_nisa', broker: 'sbi', sourceType: 'sbi_domestic', assetClass: 'jp_stock', code: '8306', name: '三菱UFJフィナンシャル・グループ', accountType: 'nisa', currency: 'JPY', unitDivisor: 1, quantity: 300, avgCost: 1050, currentPrice: 1850, annualDividend: 60, payMonths: [6,12], countForTaxAlert: false },
+    { id: 'h1b', key: 'sbi_jp_8306_tokutei', broker: 'sbi', sourceType: 'sbi_domestic', assetClass: 'jp_stock', code: '8306', name: '三菱UFJフィナンシャル・グループ', accountType: 'tokutei', currency: 'JPY', unitDivisor: 1, quantity: 200, avgCost: 1180, currentPrice: 1850, annualDividend: 60, payMonths: [6,12], countForTaxAlert: false },
+    { id: 'h2', key: 'sbi_jp_8593_tokutei', broker: 'sbi', sourceType: 'sbi_domestic', assetClass: 'jp_stock', code: '8593', name: '三菱HCキャピタル', accountType: 'tokutei', currency: 'JPY', unitDivisor: 1, quantity: 800, avgCost: 820, currentPrice: 1050, annualDividend: 40, payMonths: [6,12], countForTaxAlert: false },
+    { id: 'h3', key: 'rakuten_jp_2914_ippan', broker: 'rakuten', sourceType: 'rakuten_all', assetClass: 'jp_stock', code: '2914', name: '日本たばこ産業 (JT)', accountType: 'ippan', currency: 'JPY', unitDivisor: 1, quantity: 300, avgCost: 2600, currentPrice: 4100, annualDividend: 194, payMonths: [3,9], countForTaxAlert: true },
+    { id: 'h4', key: 'sbi_us_VYM_nisa', broker: 'sbi', sourceType: 'sbi_foreign', assetClass: 'us_stock', code: 'VYM', name: 'バンガード 米国高配当株式ETF', accountType: 'nisa', currency: 'USD', unitDivisor: 1, quantity: 40, avgCost: 108, currentPrice: 128, annualDividend: 3.6, payMonths: [3,6,9,12], countForTaxAlert: false },
+    { id: 'h5', key: 'rakuten_fund_ORUKAN_nisa', broker: 'rakuten', sourceType: 'rakuten_all', assetClass: 'fund', code: 'ORUKAN', name: 'eMAXIS Slim 全世界株式(オール・カントリー)', accountType: 'nisa', currency: 'JPY', unitDivisor: 10000, quantity: 300000, avgCost: 21000, currentPrice: 26500, annualDividend: 0, payMonths: [], countForTaxAlert: false }
+  ],
+  taxEvents: [
+    { id: 'e1', taxYear: 2026, date: '2026-08-15', category: 'capital_gain', label: '一般口座 一部売却益', amount: 85000 },
+    { id: 'e2', taxYear: 2026, date: '2026-10-05', category: 'fx_gain', label: '外貨→円 交換為替差益', amount: 26000 }
+  ]
+};
+
+let appData = loadData();
+let uiState = {
+  taxMode: 'after',
+  pieMode: 'current',
+  monthAccFilter: 'all',
+  holdingAccFilter: 'all',
+  rankSort: 'acqYield',
+  selectedAccType: 'nisa',
+  selectedPayMonths: [6, 12],
+  payMonthsAuto: true,
+  monthPickerOpen: false,
+  activeDetailGroupKey: null,
+  pendingCsvImport: null
+};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+function persistData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+}
+
+// ===== 配当支払月の自動判定ロジック =====
+function getAutoPayMonths(code, assetClass, annualDiv) {
+  const c = (code || '').trim().toUpperCase();
+  if (c) {
+    const master = STOCK_MASTER.find(s => s.code.toUpperCase() === c);
+    if (master) return [...master.payMonths];
+    const existing = appData.holdings.find(h => (h.code || '').toUpperCase() === c && h.payMonths && h.payMonths.length > 0);
+    if (existing) return [...existing.payMonths];
+  }
+  if (assetClass === 'us_stock') return [3, 6, 9, 12];
+  if (assetClass === 'fund') return (Number(annualDiv) > 0) ? [3, 6, 9, 12] : [];
+  return [6, 12]; // 日本株のデフォルト（3月決算）
+}
+
+// ===== 税率・金額計算 & 同一銘柄グルーピング =====
+function getTaxMultiplier(h) {
+  const isUS = h.assetClass === 'us_stock';
+  if (h.accountType === 'nisa') return isUS ? 0.9 : 1.0;
+  if (h.accountType === 'tokutei') return isUS ? (0.9 * (1 - 0.20315)) : (1 - 0.20315);
+  return isUS ? 0.9 : 1.0;
+}
+
+function calcHoldingMetrics(h) {
+  const rate = h.currency === 'USD' ? (Number(appData.settings.usdJpy) || 150) : 1;
+  const divUnit = h.unitDivisor || 1;
+  const units = (Number(h.quantity) || 0) / divUnit;
+
+  const costJpy = units * (Number(h.avgCost) || 0) * rate;
+  const curPrice = (h.currentPrice !== undefined && h.currentPrice !== '' && Number(h.currentPrice) > 0)
+    ? Number(h.currentPrice) : (Number(h.avgCost) || 0);
+  const valJpy = units * curPrice * rate;
+
+  const grossDivJpy = Math.floor(units * (Number(h.annualDividend) || 0) * rate);
+  const netDivJpy = Math.floor(grossDivJpy * getTaxMultiplier(h));
+  const activeDivJpy = uiState.taxMode === 'after' ? netDivJpy : grossDivJpy;
+
+  const acqYield = costJpy > 0 ? (activeDivJpy / costJpy) * 100 : 0;
+  const curYield = valJpy > 0 ? (activeDivJpy / valJpy) * 100 : 0;
+  const nisaSaved = h.accountType === 'nisa' ? Math.floor(grossDivJpy * 0.20315) : 0;
+
+  return { costJpy, valJpy, grossDivJpy, netDivJpy, activeDivJpy, acqYield, curYield, nisaSaved, curPrice };
+}
+
+function getGroupKey(h) {
+  return `${h.assetClass}::${(h.code || h.name || '').trim().toUpperCase()}`;
+}
+
+function groupHoldings(list) {
+  const map = new Map();
+  list.forEach(h => {
+    const gk = getGroupKey(h);
+    const m = calcHoldingMetrics(h);
+    if (!map.has(gk)) {
+      map.set(gk, {
+        groupKey: gk,
+        code: h.code,
+        name: h.name,
+        assetClass: h.assetClass,
+        currency: h.currency,
+        unitDivisor: h.unitDivisor || 1,
+        totalQty: 0,
+        weightedCostNum: 0,
+        curPrice: m.curPrice,
+        annualDividend: Number(h.annualDividend) || 0,
+        payMonths: [...(h.payMonths || [])],
+        costJpy: 0,
+        valJpy: 0,
+        grossDivJpy: 0,
+        netDivJpy: 0,
+        activeDivJpy: 0,
+        accountTypes: new Set(),
+        items: []
+      });
+    }
+    const g = map.get(gk);
+    const qty = Number(h.quantity) || 0;
+    g.totalQty += qty;
+    g.weightedCostNum += qty * (Number(h.avgCost) || 0);
+    if (m.curPrice > 0) g.curPrice = m.curPrice;
+    if (Number(h.annualDividend) > 0) g.annualDividend = Number(h.annualDividend);
+    if ((!g.payMonths || !g.payMonths.length) && h.payMonths && h.payMonths.length) g.payMonths = [...h.payMonths];
+    g.costJpy += m.costJpy;
+    g.valJpy += m.valJpy;
+    g.grossDivJpy += m.grossDivJpy;
+    g.netDivJpy += m.netDivJpy;
+    g.activeDivJpy += m.activeDivJpy;
+    g.accountTypes.add(h.accountType);
+    g.items.push({ h, m });
+  });
+
+  return Array.from(map.values()).map(g => {
+    g.avgCost = g.totalQty > 0 ? g.weightedCostNum / g.totalQty : 0;
+    g.acqYield = g.costJpy > 0 ? (g.activeDivJpy / g.costJpy) * 100 : 0;
+    g.curYield = g.valJpy > 0 ? (g.activeDivJpy / g.valJpy) * 100 : 0;
+    g.accountTypesArr = Array.from(g.accountTypes).sort((a,b) => (ACC_ORDER[a]??9) - (ACC_ORDER[b]??9));
+    g.items.sort((a,b) => (ACC_ORDER[a.h.accountType]??9) - (ACC_ORDER[b.h.accountType]??9));
+    return g;
+  });
+}
+
+function fmtYen(n) {
+  const sign = n < 0 ? '-' : '';
+  return sign + '¥' + Math.abs(Math.round(n)).toLocaleString('ja-JP');
+}
+
+// ===== 画面描画 =====
+function renderAll() {
+  renderHome();
+  renderAnalysis();
+  renderHoldings();
+  renderSettings();
+  if (uiState.activeDetailGroupKey && document.getElementById('detailModal').classList.contains('open')) {
+    renderDetailModal(uiState.activeDetailGroupKey);
+  }
+}
+
+function renderHome() {
+  const isAfter = uiState.taxMode === 'after';
+  document.getElementById('homeTaxModeLabel').textContent = isAfter ? '税引後' : '税引前';
+  document.querySelectorAll('.taxModeShort').forEach(el => el.textContent = isAfter ? '税引後' : '税引前');
+
+  let totalDiv = 0, totalCost = 0, totalVal = 0, totalNisaSaved = 0;
+  let divByAcc = { nisa: 0, tokutei: 0, ippan: 0 };
+  let ippanAlertDiv = 0;
+
+  appData.holdings.forEach(h => {
+    const m = calcHoldingMetrics(h);
+    totalDiv += m.activeDivJpy;
+    totalCost += m.costJpy;
+    totalVal += m.valJpy;
+    totalNisaSaved += m.nisaSaved;
+    divByAcc[h.accountType] = (divByAcc[h.accountType] || 0) + m.activeDivJpy;
+    if (h.accountType === 'ippan' && h.countForTaxAlert) {
+      ippanAlertDiv += m.netDivJpy;
+    }
+  });
+
+  const gainLoss = totalVal - totalCost;
+  const overallAcqYield = totalCost > 0 ? (totalDiv / totalCost) * 100 : 0;
+  const overallCurYield = totalVal > 0 ? (totalDiv / totalVal) * 100 : 0;
+
+  document.getElementById('homeAnnualDiv').textContent = fmtYen(totalDiv);
+  document.getElementById('homeMonthlyDiv').textContent = fmtYen(totalDiv / 12);
+  document.getElementById('homeTotalValue').textContent = fmtYen(totalVal);
+  const glEl = document.getElementById('homeGainLoss');
+  glEl.textContent = (gainLoss >= 0 ? '+' : '') + fmtYen(gainLoss);
+  glEl.style.color = gainLoss >= 0 ? 'var(--mint)' : '#ff7a92';
+  document.getElementById('homeNisaSave').textContent = 'NISA節税 ' + fmtYen(totalNisaSaved);
+
+  document.getElementById('homeTotalAcqYield').textContent = overallAcqYield.toFixed(2) + '%';
+  document.getElementById('homeTotalAcqSub').textContent = '取得額: ' + fmtYen(totalCost);
+  document.getElementById('homeTotalCurYield').textContent = overallCurYield.toFixed(2) + '%';
+  document.getElementById('homeTotalCurSub').textContent = '評価額: ' + fmtYen(totalVal);
+
+  const denom = totalDiv || 1;
+  const pN = (divByAcc.nisa / denom) * 100;
+  const pT = (divByAcc.tokutei / denom) * 100;
+  const pI = (divByAcc.ippan / denom) * 100;
+  document.getElementById('homeAccountBar').innerHTML = `
+    <div style="width:${pN}%;background:var(--nisa);"></div>
+    <div style="width:${pT}%;background:var(--tokutei);"></div>
+    <div style="width:${pI}%;background:var(--ippan);"></div>`;
+  document.getElementById('homeAccountLegend').innerHTML = `
+    <span><i class="dot" style="background:var(--nisa)"></i>NISA ${pN.toFixed(0)}% (${fmtYen(divByAcc.nisa)})</span>
+    <span><i class="dot" style="background:var(--tokutei)"></i>特定 ${pT.toFixed(0)}% (${fmtYen(divByAcc.tokutei)})</span>
+    <span><i class="dot" style="background:var(--ippan)"></i>一般 ${pI.toFixed(0)}% (${fmtYen(divByAcc.ippan)})</span>`;
+
+  // 確定申告アラート
+  const year = Number(appData.settings.taxYear) || 2026;
+  const limit = Number(appData.settings.taxAlertLimit) || 200000;
+  document.getElementById('alertYearTitle').textContent = year;
+
+  let capGain = 0, fxGain = 0, otherMisc = 0;
+  (appData.taxEvents || []).filter(e => Number(e.taxYear) === year).forEach(e => {
+    const amt = Number(e.amount) || 0;
+    if (e.category === 'capital_gain') capGain += amt;
+    else if (e.category === 'fx_gain') fxGain += amt;
+    else otherMisc += amt;
+  });
+
+  const stockGroup = Math.max(0, ippanAlertDiv + capGain);
+  const miscGroup = Math.max(0, fxGain + otherMisc);
+  const alertTotal = stockGroup + miscGroup;
+  const ratio = limit > 0 ? alertTotal / limit : 0;
+
+  const card = document.getElementById('taxAlertCard');
+  const badge = document.getElementById('alertBadge');
+  card.classList.remove('warning', 'danger');
+  badge.classList.remove('safe', 'warning', 'danger');
+  if (ratio >= 1) { card.classList.add('danger'); badge.classList.add('danger'); badge.textContent = '申告ライン超過'; }
+  else if (ratio >= 0.8) { card.classList.add('warning'); badge.classList.add('warning'); badge.textContent = 'ライン接近中'; }
+  else { badge.classList.add('safe'); badge.textContent = '安全圏'; }
+
+  document.getElementById('alertTotalText').innerHTML = `${fmtYen(alertTotal)} <span style="font-size:0.76rem;font-weight:500;color:var(--text-muted);">/ ${fmtYen(limit)} (${(ratio*100).toFixed(1)}%)</span>`;
+  const remain = limit - alertTotal;
+  document.getElementById('alertRemainText').textContent = remain >= 0 ? `残り枠 ${fmtYen(remain)}` : `${fmtYen(-remain)} 超過`;
+  document.getElementById('alertRemainText').style.color = remain >= 0 ? 'var(--text-muted)' : '#ff7a92';
+
+  const wStock = Math.min(100, (stockGroup / limit) * 100);
+  const wMisc = Math.min(100 - wStock, (miscGroup / limit) * 100);
+  document.getElementById('alertProgressTrack').innerHTML = `
+    <div style="width:${wStock}%;background:${ratio>=1?'var(--danger)':'var(--ippan)'};"></div>
+    <div style="width:${wMisc}%;background:#ff5e8e;"></div>`;
+  document.getElementById('alertBreakdown').innerHTML = `
+    <div class="breakdown-row"><span>株式グループ（一般配当 ${fmtYen(ippanAlertDiv)} ＋ 売却損益 ${fmtYen(capGain)}）</span><span>${fmtYen(stockGroup)}</span></div>
+    <div class="breakdown-row"><span>雑所得グループ（為替差益 ${fmtYen(fxGain)} ＋ その他 ${fmtYen(otherMisc)}）</span><span>${fmtYen(miscGroup)}</span></div>`;
+
+  // 生活費カバー率
+  let remainingMonthly = totalDiv / 12;
+  const expEl = document.getElementById('livingExpenseList');
+  let nextGoalMsg = '設定したすべての生活費を配当でカバー達成！';
+  let foundNext = false;
+
+  expEl.innerHTML = (appData.settings.livingExpenses || []).map(exp => {
+    const target = Number(exp.monthlyAmount) || 0;
+    const alloc = Math.min(target, Math.max(0, remainingMonthly));
+    remainingMonthly = Math.max(0, remainingMonthly - alloc);
+    const pct = target > 0 ? Math.min(100, (alloc / target) * 100) : 100;
+    let statusClass = 'wait', statusText = '待機', barColor = '#433d6b';
+    if (pct >= 100) { statusClass = 'done'; statusText = '達成'; barColor = 'var(--mint)'; }
+    else if (pct > 0) {
+      statusClass = 'prog'; statusText = '進行中'; barColor = 'var(--cyan)';
+      if (!foundNext) { nextGoalMsg = `あと月 ${fmtYen(target - alloc)}（年 ${fmtYen((target-alloc)*12)}）で「${exp.name}」まで完全カバー`; foundNext = true; }
+    } else if (!foundNext) {
+      nextGoalMsg = `次の目標「${exp.name}」まであと月 ${fmtYen(target)}`; foundNext = true;
+    }
+    return `
+      <div class="expense-item">
+        <div class="expense-top">
+          <div><span class="status-chip ${statusClass}">${statusText}</span>${esc(exp.name)} (${fmtYen(target)})</div>
+          <div style="font-weight:700;">${pct.toFixed(0)}%</div>
+        </div>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%;background:${barColor};"></div></div>
+      </div>`;
+  }).join('');
+  document.getElementById('livingNextGoal').textContent = nextGoalMsg;
+}
+
+function renderAnalysis() {
+  const groupedAll = groupHoldings(appData.holdings);
+
+  // 1. 保有割合 円グラフ（銘柄合算）
+  const items = groupedAll.map(g => ({
+    name: g.name, code: g.code, val: uiState.pieMode === 'current' ? g.valJpy : g.costJpy
+  })).filter(x => x.val > 0).sort((a,b) => b.val - a.val);
+
+  const totalPie = items.reduce((s,x) => s + x.val, 0);
+  const pieBox = document.getElementById('pieChartContainer');
+  if (totalPie <= 0) {
+    pieBox.innerHTML = '<p class="help-note">保有データがありません。</p>';
+  } else {
+    let slices = items.slice(0, 7);
+    if (items.length > 7) {
+      const otherSum = items.slice(7).reduce((s,x) => s + x.val, 0);
+      slices.push({ name: 'その他', code: '', val: otherSum });
+    }
+    const r = 64, cx = 85, cy = 85, circ = 2 * Math.PI * r;
+    let offset = 0;
+    const circles = slices.map((s, idx) => {
+      const pct = s.val / totalPie;
+      const dash = pct * circ;
+      const c = PIE_COLORS[idx % PIE_COLORS.length];
+      const svg = `<circle r="${r}" cx="${cx}" cy="${cy}" fill="transparent" stroke="${c}" stroke-width="22" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
+      offset += dash;
+      return svg;
+    }).join('');
+
+    const legend = slices.map((s, idx) => {
+      const pct = (s.val / totalPie) * 100;
+      const c = PIE_COLORS[idx % PIE_COLORS.length];
+      return `
+        <div class="pie-legend-row">
+          <div class="pie-legend-left">
+            <span class="dot" style="background:${c};flex-shrink:0;"></span>
+            <span class="pie-legend-name">${esc(s.name)}</span>
+          </div>
+          <div style="white-space:nowrap;font-weight:700;">${pct.toFixed(1)}% <span style="font-size:0.7rem;color:var(--text-muted);font-weight:400;">(${fmtYen(s.val)})</span></div>
+        </div>`;
+    }).join('');
+
+    pieBox.innerHTML = `
+      <svg width="170" height="170" viewBox="0 0 170 170" style="flex-shrink:0;">
+        <circle r="${r}" cx="${cx}" cy="${cy}" fill="transparent" stroke="#131024" stroke-width="22"/>
+        ${circles}
+        <text x="85" y="79" text-anchor="middle" fill="#938eb2" font-size="10">${uiState.pieMode==='current'?'評価額合計':'取得額合計'}</text>
+        <text x="85" y="98" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">${fmtYen(totalPie)}</text>
+      </svg>
+      <div class="pie-legend">${legend}</div>`;
+  }
+
+  // 2. 月別配当 積み上げ棒グラフ
+  const monthly = Array.from({length:12}, () => ({ nisa:0, tokutei:0, ippan:0, total:0 }));
+  appData.holdings.forEach(h => {
+    if (uiState.monthAccFilter !== 'all' && h.accountType !== uiState.monthAccFilter) return;
+    const months = h.payMonths && h.payMonths.length ? h.payMonths : [];
+    if (!months.length) return;
+    const m = calcHoldingMetrics(h);
+    const perMonth = m.activeDivJpy / months.length;
+    months.forEach(mo => {
+      if (mo >= 1 && mo <= 12) {
+        monthly[mo-1][h.accountType] += perMonth;
+        monthly[mo-1].total += perMonth;
+      }
+    });
+  });
+  const maxM = Math.max(1000, ...monthly.map(x => x.total));
+  const svgW = 540, svgH = 175, barW = 16, gap = 26, baseY = 148, chartH = 122;
+  const bars = monthly.map((mo, i) => {
+    const x = 24 + i * (barW + gap);
+    const hN = (mo.nisa / maxM) * chartH;
+    const hT = (mo.tokutei / maxM) * chartH;
+    const hI = (mo.ippan / maxM) * chartH;
+    const yN = baseY - hN;
+    const yT = yN - hT;
+    const yI = yT - hI;
+    const topY = yI;
+    const lbl = mo.total >= 1000 ? Math.round(mo.total/1000)+'k' : (mo.total > 0 ? Math.round(mo.total) : '');
+    return `
+      <rect x="${x}" y="${baseY-chartH}" width="${barW}" height="${chartH}" fill="rgba(255,255,255,0.03)" rx="8"/>
+      <rect x="${x}" y="${yN}" width="${barW}" height="${hN}" fill="#00f0a8" rx="4"/>
+      <rect x="${x}" y="${yT}" width="${barW}" height="${hT}" fill="#00c6ff" rx="4"/>
+      <rect x="${x}" y="${yI}" width="${barW}" height="${hI}" fill="#ffb347" rx="4"/>
+      <text x="${x+barW/2}" y="${topY-5}" text-anchor="middle" fill="#d5d0f0" font-size="9">${lbl}</text>
+      <text x="${x+barW/2}" y="${baseY+15}" text-anchor="middle" fill="#938eb2" font-size="10">${i+1}月</text>`;
+  }).join('');
+  document.getElementById('monthlyChartContainer').innerHTML = `
+    <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;min-width:440px;height:auto;">
+      <line x1="12" y1="${baseY}" x2="${svgW-12}" y2="${baseY}" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+      ${bars}
+    </svg>`;
+
+  // 3. 全体利回り比較 & 銘柄合算ランキング
+  const excludeZero = document.getElementById('excludeZeroDivToggle').checked;
+  let sumDiv = 0, sumCost = 0, sumVal = 0;
+  groupedAll.forEach(g => {
+    if (!excludeZero || g.grossDivJpy > 0) {
+      sumDiv += g.activeDivJpy; sumCost += g.costJpy; sumVal += g.valJpy;
+    }
+  });
+  const totAcq = sumCost > 0 ? (sumDiv / sumCost) * 100 : 0;
+  const totCur = sumVal > 0 ? (sumDiv / sumVal) * 100 : 0;
+  document.getElementById('analysisOverallYields').innerHTML = `
+    <div class="metric-box">
+      <div class="label">全体 取得利回り（${uiState.taxMode==='after'?'税引後':'税引前'}）</div>
+      <div class="val" style="color:var(--mint);">${totAcq.toFixed(2)}%</div>
+      <div class="sub">対象取得額: ${fmtYen(sumCost)}</div>
+    </div>
+    <div class="metric-box">
+      <div class="label">全体 現在利回り（${uiState.taxMode==='after'?'税引後':'税引前'}）</div>
+      <div class="val" style="color:var(--cyan);">${totCur.toFixed(2)}%</div>
+      <div class="sub">対象評価額: ${fmtYen(sumVal)}</div>
+    </div>`;
+
+  const sorted = [...groupedAll].sort((a,b) => {
+    if (uiState.rankSort === 'curYield') return b.curYield - a.curYield;
+    if (uiState.rankSort === 'div') return b.activeDivJpy - a.activeDivJpy;
+    return b.acqYield - a.acqYield;
+  });
+
+  document.getElementById('yieldRankingList').innerHTML = sorted.map(g => `
+    <div onclick="openDetailModal('${escAttr(g.groupKey)}')" style="display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,0.06);font-size:0.8rem;cursor:pointer;">
+      <div style="overflow:hidden;padding-right:8px;">
+        <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.name)}</div>
+        <div style="font-size:0.7rem;color:var(--text-muted);">${esc(g.code)} ・ 年間 ${fmtYen(g.activeDivJpy)} ${g.items.length>1?`(${g.items.length}口座合算)`:''}</div>
+      </div>
+      <div style="text-align:right;white-space:nowrap;">
+        <div><span style="font-size:0.68rem;color:var(--text-muted);">取得</span> <strong style="color:var(--mint);">${g.acqYield.toFixed(2)}%</strong></div>
+        <div><span style="font-size:0.68rem;color:var(--text-muted);">現在</span> <strong style="color:var(--cyan);">${g.curYield.toFixed(2)}%</strong></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderHoldings() {
+  const filtered = appData.holdings.filter(h => uiState.holdingAccFilter === 'all' || h.accountType === uiState.holdingAccFilter);
+  const grouped = groupHoldings(filtered);
+  const el = document.getElementById('holdingsList');
+  if (!grouped.length) {
+    el.innerHTML = '<div class="card"><p class="help-note">該当する銘柄がありません。画面中央下の「＋」ボタンから追加してください。</p></div>';
+    return;
+  }
+  el.innerHTML = grouped.map(g => {
+    const curSym = g.currency === 'USD' ? '$' : '¥';
+    const unitLbl = g.assetClass === 'fund' ? '口' : '株';
+    const badges = g.accountTypesArr.map(a => `<span class="acc-badge acc-${a}">${ACC_LABELS[a]}</span>`).join('');
+    return `
+      <div class="holding-item" onclick="openDetailModal('${escAttr(g.groupKey)}')">
+        <div class="holding-top">
+          <div>
+            <span class="holding-code">${esc(g.code)}</span>
+            <span class="holding-name">${esc(g.name)}</span>
+            <div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">
+              合計 ${g.totalQty.toLocaleString()}${unitLbl}${g.items.length>1 ? `（${g.items.length}口座の合算・タップで詳細）` : '（タップで詳細）'}
+            </div>
+          </div>
+          <div class="acc-badges">${badges}</div>
+        </div>
+        <div class="holding-metrics">
+          <div>
+            <div class="m-lbl">年間配当(${uiState.taxMode==='after'?'税引後':'税引前'})</div>
+            <div class="m-val">${fmtYen(g.activeDivJpy)}</div>
+          </div>
+          <div>
+            <div class="m-lbl">取得利回り / 現在利回り</div>
+            <div class="m-val"><span style="color:var(--mint);">${g.acqYield.toFixed(2)}%</span> / <span style="color:var(--cyan);">${g.curYield.toFixed(2)}%</span></div>
+          </div>
+          <div>
+            <div class="m-lbl">平均取得 → 現在株価</div>
+            <div class="m-val">${curSym}${Math.round(g.avgCost).toLocaleString()} → ${curSym}${Number(g.curPrice).toLocaleString()}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ===== 銘柄詳細モーダル（口座別内訳） =====
+function openDetailModal(groupKey) {
+  uiState.activeDetailGroupKey = groupKey;
+  renderDetailModal(groupKey);
+  document.getElementById('detailModal').classList.add('open');
+}
+function closeDetailModal() {
+  document.getElementById('detailModal').classList.remove('open');
+  uiState.activeDetailGroupKey = null;
+}
+function renderDetailModal(groupKey) {
+  const allGroups = groupHoldings(appData.holdings);
+  const g = allGroups.find(x => x.groupKey === groupKey);
+  if (!g) { closeDetailModal(); return; }
+
+  const curSym = g.currency === 'USD' ? '$' : '¥';
+  const unitLbl = g.assetClass === 'fund' ? '口' : '株';
+  const monthsText = g.payMonths && g.payMonths.length ? g.payMonths.map(m => m + '月').join('・') : '無分配 / 未設定';
+
+  document.getElementById('detailCode').textContent = g.code;
+  document.getElementById('detailName').textContent = g.name;
+
+  document.getElementById('detailSummaryBox').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
+      <span style="font-size:0.75rem;color:var(--text-muted);">合算 年間配当（${uiState.taxMode==='after'?'税引後':'税引前'}）</span>
+      <strong style="font-size:1.3rem;color:var(--mint);">${fmtYen(g.activeDivJpy)}</strong>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:0.75rem;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">
+      <div><div style="color:var(--text-muted);font-size:0.65rem;">合計保有数</div><strong>${g.totalQty.toLocaleString()}${unitLbl}</strong></div>
+      <div><div style="color:var(--text-muted);font-size:0.65rem;">取得 / 現在利回り</div><strong><span style="color:var(--mint);">${g.acqYield.toFixed(2)}%</span> / <span style="color:var(--cyan);">${g.curYield.toFixed(2)}%</span></strong></div>
+      <div><div style="color:var(--text-muted);font-size:0.65rem;">支払月</div><strong>${monthsText}</strong></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-muted);margin-top:8px;">
+      <span>評価額: <strong style="color:var(--text);">${fmtYen(g.valJpy)}</strong></span>
+      <span>平均取得: <strong style="color:var(--text);">${curSym}${Math.round(g.avgCost).toLocaleString()}</strong> / 現在: <strong style="color:var(--text);">${curSym}${Number(g.curPrice).toLocaleString()}</strong></span>
+    </div>`;
+
+  // 別口座で追加ボタンの設定
+  document.getElementById('btnAddSameStockAccount').onclick = () => {
+    const used = new Set(g.accountTypesArr);
+    const nextAcc = ['nisa','tokutei','ippan'].find(a => !used.has(a)) || 'tokutei';
+    closeDetailModal();
+    openHoldingModal(null, {
+      code: g.code, name: g.name, assetClass: g.assetClass,
+      currentPrice: g.curPrice, annualDividend: g.annualDividend,
+      payMonths: g.payMonths, accountType: nextAcc
+    });
+  };
+
+  document.getElementById('detailAccountList').innerHTML = g.items.map(({h, m}) => `
+    <div class="detail-acc-card">
+      <div class="detail-acc-top">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="acc-badge acc-${h.accountType}">${ACC_LABELS[h.accountType]}口座</span>
+          ${h.accountType==='ippan' && h.countForTaxAlert ? '<span class="alert-badge warning" style="font-size:0.62rem;padding:2px 6px;">申告監視ON</span>' : ''}
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="openHoldingModal('${h.id}')">編集</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:0.74rem;">
+        <div>
+          <div style="color:var(--text-muted);font-size:0.64rem;">保有数 / 取得単価</div>
+          <div style="font-weight:700;">${Number(h.quantity).toLocaleString()}${unitLbl} / ${curSym}${Number(h.avgCost).toLocaleString()}</div>
+        </div>
+        <div>
+          <div style="color:var(--text-muted);font-size:0.64rem;">年間配当(額面→手取)</div>
+          <div style="font-weight:700;">${fmtYen(m.grossDivJpy)} → <span style="color:var(--mint);">${fmtYen(m.netDivJpy)}</span></div>
+        </div>
+        <div>
+          <div style="color:var(--text-muted);font-size:0.64rem;">取得 / 現在利回り</div>
+          <div style="font-weight:700;"><span style="color:var(--mint);">${m.acqYield.toFixed(2)}%</span> / <span style="color:var(--cyan);">${m.curYield.toFixed(2)}%</span></div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderSettings() {
+  document.getElementById('setUsdJpy').value = appData.settings.usdJpy;
+  document.getElementById('setAlertLimit').value = appData.settings.taxAlertLimit;
+  document.getElementById('setTaxYear').value = appData.settings.taxYear;
+  document.getElementById('setGasUrl').value = appData.settings.gasUrl || '';
+  document.getElementById('gasLastSyncText').textContent = appData.settings.lastSyncAt
+    ? '最終更新: ' + appData.settings.lastSyncAt
+    : '最終更新: 未実行';
+
+  const expEl = document.getElementById('settingsExpenseList');
+  expEl.innerHTML = (appData.settings.livingExpenses || []).map((e, i) => `
+    <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;">
+      <input type="text" value="${esc(e.name)}" onchange="updateLivingExpense(${i}, 'name', this.value)" style="flex:1.2;">
+      <input type="number" value="${e.monthlyAmount}" onchange="updateLivingExpense(${i}, 'monthlyAmount', this.value)" style="flex:1;">
+      <button class="btn btn-danger btn-sm" onclick="removeLivingExpense(${i})">削除</button>
+    </div>`).join('');
+}
+
+// ===== 企業コード ⇔ 企業名 オートコンプリート =====
+function getCombinedMaster() {
+  const map = new Map();
+  STOCK_MASTER.forEach(s => map.set(s.code.toUpperCase(), s));
+  appData.holdings.forEach(h => {
+    if (!map.has(h.code.toUpperCase())) {
+      map.set(h.code.toUpperCase(), {
+        code: h.code, name: h.name, kana: '', assetClass: h.assetClass,
+        payMonths: h.payMonths || [6,12], refPrice: h.currentPrice || h.avgCost, refDiv: h.annualDividend
+      });
+    }
+  });
+  return Array.from(map.values());
+}
+
+function onCodeOrNameInput(source) {
+  const codeInp = document.getElementById('inpCode');
+  const nameInp = document.getElementById('inpName');
+  const boxCode = document.getElementById('suggestCode');
+  const boxName = document.getElementById('suggestName');
+
+  const q = (source === 'code' ? codeInp.value : nameInp.value).trim().toLowerCase();
+  boxCode.classList.remove('open');
+  boxName.classList.remove('open');
+
+  if (!q) { syncAutoPayMonthsIfNeeded(); updateFormPreview(); return; }
+
+  const list = getCombinedMaster().filter(s =>
+    s.code.toLowerCase().includes(q) ||
+    s.name.toLowerCase().includes(q) ||
+    (s.kana && s.kana.toLowerCase().includes(q))
+  ).slice(0, 8);
+
+  if (source === 'code') {
+    const exact = getCombinedMaster().find(s => s.code.toLowerCase() === q);
+    if (exact) {
+      nameInp.value = exact.name;
+      applyMasterMeta(exact);
+    }
+  }
+
+  const targetBox = source === 'code' ? boxCode : boxName;
+  if (list.length > 0) {
+    targetBox.innerHTML = list.map(s => `
+      <div class="suggest-item" onclick='selectSuggestion(${JSON.stringify(s).replace(/'/g,"&#39;")})'>
+        <div>
+          <span class="suggest-code">${esc(s.code)}</span>
+          <span>${esc(s.name)}</span>
+        </div>
+        <span class="suggest-meta">${s.assetClass==='us_stock'?'米国株':s.assetClass==='fund'?'投信':'日本株'}</span>
+      </div>`).join('');
+    targetBox.classList.add('open');
+  }
+  syncAutoPayMonthsIfNeeded();
+  updateFormPreview();
+}
+
+function selectSuggestion(s) {
+  document.getElementById('inpCode').value = s.code;
+  document.getElementById('inpName').value = s.name;
+  uiState.payMonthsAuto = true;
+  applyMasterMeta(s);
+  document.getElementById('suggestCode').classList.remove('open');
+  document.getElementById('suggestName').classList.remove('open');
+  updateFormPreview();
+}
+
+function applyMasterMeta(s) {
+  document.getElementById('inpAssetClass').value = s.assetClass;
+  onAssetClassChange(true);
+  if (!document.getElementById('inpCurPrice').value && s.refPrice) {
+    document.getElementById('inpCurPrice').value = s.refPrice;
+  }
+  if (!document.getElementById('inpDiv').value && s.refDiv !== undefined) {
+    document.getElementById('inpDiv').value = s.refDiv;
+  }
+  if (uiState.payMonthsAuto) {
+    uiState.selectedPayMonths = s.payMonths ? [...s.payMonths] : getAutoPayMonths(s.code, s.assetClass, s.refDiv);
+    renderPayMonthUI();
+  }
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.form-group')) {
+    document.getElementById('suggestCode').classList.remove('open');
+    document.getElementById('suggestName').classList.remove('open');
+  }
+});
+
+// ===== 銘柄モーダル操作 =====
+function openHoldingModal(id = null, prefill = null) {
+  const modal = document.getElementById('holdingModal');
+  document.getElementById('editHoldingId').value = id || '';
+  document.getElementById('btnDeleteHolding').style.display = id ? 'inline-flex' : 'none';
+  document.getElementById('holdingModalTitle').textContent = id ? '銘柄を編集' : '銘柄を登録';
+  uiState.monthPickerOpen = false;
+
+  if (id) {
+    const h = appData.holdings.find(x => x.id === id);
+    document.getElementById('inpCode').value = h.code;
+    document.getElementById('inpName').value = h.name;
+    document.getElementById('inpAssetClass').value = h.assetClass;
+    document.getElementById('inpQty').value = h.quantity;
+    document.getElementById('inpAvgCost').value = h.avgCost;
+    document.getElementById('inpCurPrice').value = h.currentPrice || '';
+    document.getElementById('inpDiv').value = h.annualDividend;
+    document.getElementById('inpCountAlert').checked = !!h.countForTaxAlert;
+    selectAccountType(h.accountType);
+    uiState.selectedPayMonths = [...(h.payMonths || [])];
+    const autoDefault = getAutoPayMonths(h.code, h.assetClass, h.annualDividend);
+    uiState.payMonthsAuto = JSON.stringify(uiState.selectedPayMonths) === JSON.stringify(autoDefault);
+  } else {
+    ['inpCode','inpName','inpQty','inpAvgCost','inpCurPrice','inpDiv'].forEach(k => document.getElementById(k).value = '');
+    document.getElementById('inpAssetClass').value = prefill ? prefill.assetClass : 'jp_stock';
+    document.getElementById('inpCountAlert').checked = true;
+    uiState.payMonthsAuto = true;
+    if (prefill) {
+      document.getElementById('inpCode').value = prefill.code || '';
+      document.getElementById('inpName').value = prefill.name || '';
+      document.getElementById('inpCurPrice').value = prefill.currentPrice || '';
+      document.getElementById('inpDiv').value = prefill.annualDividend ?? '';
+      selectAccountType(prefill.accountType || 'tokutei');
+      uiState.selectedPayMonths = prefill.payMonths ? [...prefill.payMonths] : getAutoPayMonths(prefill.code, prefill.assetClass, prefill.annualDividend);
+    } else {
+      selectAccountType('nisa');
+      uiState.selectedPayMonths = [6, 12];
+    }
+  }
+  onAssetClassChange(true);
+  renderPayMonthUI();
+  updateFormPreview();
+  modal.classList.add('open');
+}
+function closeHoldingModal() { document.getElementById('holdingModal').classList.remove('open'); }
+
+function selectAccountType(val) {
+  uiState.selectedAccType = val;
+  document.querySelectorAll('#accSegGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === val));
+  document.getElementById('ippanAlertOption').style.display = val === 'ippan' ? 'flex' : 'none';
+  updateFormPreview();
+}
+
+function onAssetClassChange(skipAutoSync = false) {
+  const ac = document.getElementById('inpAssetClass').value;
+  document.getElementById('lblQuantity').textContent = ac === 'fund' ? '保有口数' : '保有株数';
+  document.getElementById('lblAnnualDiv').textContent = ac === 'fund' ? '年間分配金 (1万口)' : (ac === 'us_stock' ? '年間配当 (1株 USD)' : '年間配当 (1株 円)');
+  document.getElementById('lblAvgCost').textContent = ac === 'fund' ? '取得単価 (1万口)' : (ac === 'us_stock' ? '取得単価 (USD)' : '取得単価 (円)');
+  document.getElementById('lblCurPrice').textContent = ac === 'fund' ? '現在基準価額 (1万口)' : (ac === 'us_stock' ? '現在株価 (USD)' : '現在株価 (円)');
+  if (!skipAutoSync) syncAutoPayMonthsIfNeeded();
+  updateFormPreview();
+}
+
+function onDividendInput() {
+  syncAutoPayMonthsIfNeeded();
+  updateFormPreview();
+}
+
+function syncAutoPayMonthsIfNeeded() {
+  if (!uiState.payMonthsAuto) return;
+  const code = document.getElementById('inpCode').value;
+  const ac = document.getElementById('inpAssetClass').value;
+  const div = document.getElementById('inpDiv').value;
+  uiState.selectedPayMonths = getAutoPayMonths(code, ac, div);
+  renderPayMonthUI();
+}
+
+function renderPayMonthUI() {
+  const summary = document.getElementById('payMonthSummaryText');
+  const grid = document.getElementById('payMonthGrid');
+  const btnReset = document.getElementById('btnResetAutoMonth');
+  const btnToggle = document.getElementById('btnToggleMonthPicker');
+
+  const tag = uiState.payMonthsAuto
+    ? '<span class="auto-tag">自動</span>'
+    : '<span class="manual-tag">手動</span>';
+  const text = uiState.selectedPayMonths.length
+    ? uiState.selectedPayMonths.map(m => m + '月').join('・')
+    : '無分配（なし）';
+  summary.innerHTML = `${tag}<span>${text}</span>`;
+
+  btnReset.style.display = uiState.payMonthsAuto ? 'none' : 'inline-flex';
+  btnToggle.textContent = uiState.monthPickerOpen ? '閉じる' : '手動変更';
+  grid.style.display = uiState.monthPickerOpen ? 'grid' : 'none';
+
+  grid.innerHTML = Array.from({length:12}, (_, i) => {
+    const m = i + 1;
+    const act = uiState.selectedPayMonths.includes(m) ? 'active' : '';
+    return `<button type="button" class="month-btn ${act}" onclick="togglePayMonth(${m})">${m}月</button>`;
+  }).join('');
+}
+
+function toggleMonthPicker() {
+  uiState.monthPickerOpen = !uiState.monthPickerOpen;
+  renderPayMonthUI();
+}
+function resetToAutoPayMonths() {
+  uiState.payMonthsAuto = true;
+  syncAutoPayMonthsIfNeeded();
+}
+function togglePayMonth(m) {
+  uiState.payMonthsAuto = false;
+  if (uiState.selectedPayMonths.includes(m)) uiState.selectedPayMonths = uiState.selectedPayMonths.filter(x => x !== m);
+  else uiState.selectedPayMonths.push(m);
+  uiState.selectedPayMonths.sort((a,b) => a - b);
+  renderPayMonthUI();
+}
+
+function updateFormPreview() {
+  const ac = document.getElementById('inpAssetClass').value;
+  const mock = {
+    assetClass: ac,
+    accountType: uiState.selectedAccType,
+    currency: ac === 'us_stock' ? 'USD' : 'JPY',
+    unitDivisor: ac === 'fund' ? 10000 : 1,
+    quantity: Number(document.getElementById('inpQty').value) || 0,
+    avgCost: Number(document.getElementById('inpAvgCost').value) || 0,
+    currentPrice: Number(document.getElementById('inpCurPrice').value) || 0,
+    annualDividend: Number(document.getElementById('inpDiv').value) || 0
+  };
+  const m = calcHoldingMetrics(mock);
+  document.getElementById('formPreviewBox').innerHTML = `
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+      <span>年間配当（額面 → 税引後）</span>
+      <strong>${fmtYen(m.grossDivJpy)} → <span style="color:var(--mint);">${fmtYen(m.netDivJpy)}</span></strong>
+    </div>
+    <div style="display:flex;justify-content:space-between;">
+      <span>取得利回り / 現在利回り（${uiState.taxMode==='after'?'税引後':'税引前'}）</span>
+      <strong><span style="color:var(--mint);">${m.acqYield.toFixed(2)}%</span> / <span style="color:var(--cyan);">${m.curYield.toFixed(2)}%</span></strong>
+    </div>`;
+}
+
+function saveHolding() {
+  const code = document.getElementById('inpCode').value.trim();
+  const name = document.getElementById('inpName').value.trim();
+  if (!code && !name) { alert('企業コードまたは企業名を入力してください'); return; }
+  const ac = document.getElementById('inpAssetClass').value;
+  const id = document.getElementById('editHoldingId').value || ('h_' + Date.now());
+  const rec = {
+    id,
+    key: `manual_${ac}_${code || name}_${uiState.selectedAccType}`,
+    broker: 'manual',
+    sourceType: 'manual',
+    assetClass: ac,
+    code: code || name.slice(0,6),
+    name: name || code,
+    accountType: uiState.selectedAccType,
+    currency: ac === 'us_stock' ? 'USD' : 'JPY',
+    unitDivisor: ac === 'fund' ? 10000 : 1,
+    quantity: Number(document.getElementById('inpQty').value) || 0,
+    avgCost: Number(document.getElementById('inpAvgCost').value) || 0,
+    currentPrice: Number(document.getElementById('inpCurPrice').value) || 0,
+    annualDividend: Number(document.getElementById('inpDiv').value) || 0,
+    payMonths: [...uiState.selectedPayMonths],
+    countForTaxAlert: uiState.selectedAccType === 'ippan' ? document.getElementById('inpCountAlert').checked : false
+  };
+  const idx = appData.holdings.findIndex(x => x.id === id);
+  if (idx >= 0) appData.holdings[idx] = { ...appData.holdings[idx], ...rec };
+  else appData.holdings.push(rec);
+  persistData();
+  closeHoldingModal();
+  renderAll();
+}
+
+function deleteHolding() {
+  const id = document.getElementById('editHoldingId').value;
+  if (!id || !confirm('この口座の保有データを削除しますか？')) return;
+  appData.holdings = appData.holdings.filter(x => x.id !== id);
+  persistData();
+  closeHoldingModal();
+  renderAll();
+}
+
+// ===== 一般口座 損益イベントモーダル =====
+function openTaxEventModal() {
+  document.getElementById('evtDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('evtAmount').value = '';
+  document.getElementById('evtLabel').value = '';
+  toggleFxCalc();
+  renderTaxEventHistory();
+  document.getElementById('taxEventModal').classList.add('open');
+}
+function closeTaxEventModal() { document.getElementById('taxEventModal').classList.remove('open'); }
+function toggleFxCalc() {
+  document.getElementById('fxHelperBox').style.display = document.getElementById('evtCategory').value === 'fx_gain' ? 'block' : 'none';
+}
+function calcFxHelper() {
+  const amt = Number(document.getElementById('fxAmount').value) || 0;
+  const buy = Number(document.getElementById('fxBuyRate').value) || 0;
+  const sell = Number(document.getElementById('fxSellRate').value) || 0;
+  if (amt && buy && sell) document.getElementById('evtAmount').value = Math.round((sell - buy) * amt);
+}
+function saveTaxEvent() {
+  const amount = Number(document.getElementById('evtAmount').value);
+  if (!amount) { alert('金額を入力してください'); return; }
+  const date = document.getElementById('evtDate').value || new Date().toISOString().slice(0,10);
+  appData.taxEvents.push({
+    id: 'evt_' + Date.now(),
+    taxYear: Number(date.slice(0,4)) || appData.settings.taxYear,
+    date,
+    category: document.getElementById('evtCategory').value,
+    label: document.getElementById('evtLabel').value.trim() || '損益記録',
+    amount
+  });
+  persistData();
+  renderTaxEventHistory();
+  renderAll();
+  document.getElementById('evtAmount').value = '';
+  document.getElementById('evtLabel').value = '';
+}
+function deleteTaxEvent(id) {
+  appData.taxEvents = appData.taxEvents.filter(e => e.id !== id);
+  persistData();
+  renderTaxEventHistory();
+  renderAll();
+}
+function renderTaxEventHistory() {
+  const year = Number(appData.settings.taxYear) || 2026;
+  const list = (appData.taxEvents || []).filter(e => Number(e.taxYear) === year);
+  const catLbl = { capital_gain: '売却損益', fx_gain: '為替差益', other_misc: '雑所得' };
+  document.getElementById('taxEventHistoryList').innerHTML = list.length ? list.map(e => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:0.78rem;">
+      <div><strong>${esc(e.label)}</strong><div style="color:var(--text-muted);font-size:0.7rem;">${e.date} ・ ${catLbl[e.category]||''}</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <strong style="color:${e.amount>=0?'var(--ippan)':'var(--mint)'};">${fmtYen(e.amount)}</strong>
+        <button class="btn btn-danger btn-sm" onclick="deleteTaxEvent('${e.id}')">×</button>
+      </div>
+    </div>`).join('') : '<p class="help-note">対象年の記録はまだありません。</p>';
+}
+
+// ===== 設定・生活費・JSON =====
+function saveSettings() {
+  appData.settings.usdJpy = Number(document.getElementById('setUsdJpy').value) || 150;
+  appData.settings.taxAlertLimit = Number(document.getElementById('setAlertLimit').value) || 200000;
+  appData.settings.taxYear = Number(document.getElementById('setTaxYear').value) || 2026;
+  appData.settings.gasUrl = (document.getElementById('setGasUrl').value || '').trim();
+  persistData();
+  renderAll();
+}
+
+async function syncPricesFromGas() {
+  const url = (appData.settings.gasUrl || '').trim();
+  if (!url) {
+    if (confirm('GASのウェブアプリURLが未設定です。設定画面を開きますか？')) {
+      switchTab('settings');
+      setTimeout(() => document.getElementById('setGasUrl').focus(), 150);
+    }
+    return;
+  }
+
+  // 投資信託以外の銘柄コードを抽出
+  const codes = Array.from(new Set(
+    appData.holdings
+      .filter(h => h.assetClass !== 'fund' && h.code)
+      .map(h => h.code.trim().toUpperCase())
+  ));
+
+  const hBtn = document.getElementById('headerSyncBtn');
+  const hIcon = document.getElementById('headerSyncIcon');
+  const sBtn = document.getElementById('settingsSyncBtn');
+  hBtn.classList.add('loading');
+  hIcon.classList.add('spin');
+  if (sBtn) { sBtn.disabled = true; sBtn.textContent = '取得中...'; }
+
+  try {
+    const sep = url.includes('?') ? '&' : '?';
+    const reqUrl = `${url}${sep}codes=${encodeURIComponent(codes.join(','))}`;
+    const res = await fetch(reqUrl);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    let updatedCount = 0;
+    if (data.usdJpy && Number(data.usdJpy) > 0) {
+      appData.settings.usdJpy = Math.round(Number(data.usdJpy) * 100) / 100;
+    }
+    if (data.prices) {
+      appData.holdings.forEach(h => {
+        if (h.assetClass === 'fund') return;
+        const c = (h.code || '').trim().toUpperCase();
+        const p = Number(data.prices[c]);
+        if (p && p > 0) {
+          h.currentPrice = p;
+          updatedCount++;
+        }
+      });
+    }
+    const now = new Date();
+    appData.settings.lastSyncAt = `${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    persistData();
+    renderAll();
+    alert(`更新完了！\n・株価反映: ${updatedCount}件\n・USD/JPY: ${appData.settings.usdJpy}円`);
+  } catch (err) {
+    alert('株価の取得に失敗しました。GASのURLや「全員がアクセス可能」設定を確認してください。\n(' + err.message + ')');
+  } finally {
+    hBtn.classList.remove('loading');
+    hIcon.classList.remove('spin');
+    if (sBtn) { sBtn.disabled = false; sBtn.textContent = '今すぐ株価・為替を更新'; }
+  }
+}
+function addLivingExpense() {
+  appData.settings.livingExpenses.push({ id: 'exp_' + Date.now(), name: '新しい項目', monthlyAmount: 5000 });
+  persistData(); renderAll();
+}
+function updateLivingExpense(i, field, val) {
+  appData.settings.livingExpenses[i][field] = field === 'monthlyAmount' ? (Number(val)||0) : val;
+  persistData(); renderAll();
+}
+function removeLivingExpense(i) {
+  appData.settings.livingExpenses.splice(i, 1);
+  persistData(); renderAll();
+}
+function exportJson() {
+  const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `dividend_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+function importJson(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      if (!parsed.holdings || !parsed.settings) throw new Error();
+      appData = parsed; persistData(); renderAll(); alert('バックアップを読み込みました');
+    } catch { alert('JSONファイルの形式が正しくありません'); }
+  };
+  r.readAsText(file);
+  ev.target.value = '';
+}
+function resetSampleData() {
+  if (!confirm('現在のデータを消去して初期サンプルに戻しますか？')) return;
+  appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  persistData(); renderAll();
+}
+
+// ===== CSVインポート（SBI / 楽天・支払月自動補完付き） =====
+async function handleCsvUpload(ev) {
+  const files = Array.from(ev.target.files || []);
+  if (!files.length) return;
+  let parsedAll = [];
+  for (const file of files) {
+    const buf = await file.arrayBuffer();
+    let text = '';
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch { text = new TextDecoder('shift_jis').decode(buf); }
+    const rows = parseCsvText(text);
+    parsedAll = parsedAll.concat(detectAndNormalizeCsv(rows));
+  }
+  ev.target.value = '';
+  if (!parsedAll.length) { alert('取り込み可能な銘柄行が見つかりませんでした。'); return; }
+
+  let addCount = 0, updCount = 0;
+  parsedAll.forEach(item => {
+    const ex = appData.holdings.find(h => h.key === item.key);
+    if (ex) updCount++; else addCount++;
+  });
+  uiState.pendingCsvImport = parsedAll;
+  document.getElementById('csvPreviewContent').innerHTML = `
+    <p>検出された銘柄: <strong>${parsedAll.length}件</strong>（新規追加: ${addCount}件 / 株数・単価更新: ${updCount}件）</p>
+    <p class="help-note">※新規銘柄はマスターから支払月を自動設定します。既存銘柄の年間配当・支払月・アラート設定は保持されます。</p>`;
+  document.getElementById('csvModal').classList.add('open');
+}
+function closeCsvModal() { document.getElementById('csvModal').classList.remove('open'); }
+function applyCsvImport() {
+  const items = uiState.pendingCsvImport || [];
+  items.forEach(item => {
+    const idx = appData.holdings.findIndex(h => h.key === item.key);
+    if (idx >= 0) {
+      appData.holdings[idx].quantity = item.quantity;
+      appData.holdings[idx].avgCost = item.avgCost;
+      if (item.currentPrice > 0) appData.holdings[idx].currentPrice = item.currentPrice;
+    } else {
+      appData.holdings.push({ id: 'h_' + Date.now() + Math.random().toString(36).slice(2,6), ...item });
+    }
+  });
+  persistData(); closeCsvModal(); renderAll();
+  alert('CSVの取り込みが完了しました');
+}
+
+function parseCsvText(text) {
+  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  return lines.map(line => {
+    const res = []; let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQ = !inQ; }
+      else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    res.push(cur.trim());
+    return res;
+  });
+}
+
+function normalizeAcc(str) {
+  if (!str) return 'tokutei';
+  if (/NISA|成長|つみたて/i.test(str)) return 'nisa';
+  if (/一般/.test(str)) return 'ippan';
+  return 'tokutei';
+}
+
+function detectAndNormalizeCsv(rows) {
+  const out = [];
+  const flatText = rows.slice(0, 15).map(r => r.join(',')).join('\n');
+  const isRakuten = /種別/.test(flatText) && /口座/.test(flatText);
+
+  if (isRakuten) {
+    const hIdx = rows.findIndex(r => r.includes('銘柄コード') || r.includes('銘柄'));
+    if (hIdx < 0) return out;
+    const hdr = rows[hIdx];
+    const iCode = hdr.findIndex(c => /コード|ティッカー/.test(c));
+    const iName = hdr.findIndex(c => /銘柄/.test(c) && !/コード/.test(c));
+    const iAcc = hdr.findIndex(c => /口座/.test(c));
+    const iType = hdr.findIndex(c => /種別/.test(c));
+    const iQty = hdr.findIndex(c => /保有数量|数量/.test(c));
+    const iCost = hdr.findIndex(c => /平均取得価額|取得単価/.test(c));
+    const iCur = hdr.findIndex(c => /現在値|基準価額/.test(c));
+
+    for (let i = hIdx + 1; i < rows.length; i++) {
+      const r = rows[i]; if (!r[iName]) continue;
+      const qty = parseFloat((r[iQty]||'').replace(/[^\d.-]/g,'')); if (!qty) continue;
+      const cost = parseFloat((r[iCost]||'').replace(/[^\d.-]/g,'')) || 0;
+      const cur = parseFloat((r[iCur]||'').replace(/[^\d.-]/g,'')) || 0;
+      const typeStr = r[iType] || '';
+      const ac = /米国/.test(typeStr) ? 'us_stock' : (/投信/.test(typeStr) ? 'fund' : 'jp_stock');
+      const acc = normalizeAcc(r[iAcc]);
+      const code = r[iCode] || r[iName].replace(/\s+/g,'').slice(0,12);
+      const master = STOCK_MASTER.find(s => s.code.toUpperCase() === code.toUpperCase());
+      const refDiv = master ? master.refDiv : 0;
+      out.push({
+        key: `rakuten_${ac}_${code}_${acc}`, broker: 'rakuten', sourceType: 'rakuten_all',
+        assetClass: ac, code, name: r[iName], accountType: acc,
+        currency: ac === 'us_stock' ? 'USD' : 'JPY', unitDivisor: ac === 'fund' ? 10000 : 1,
+        quantity: qty, avgCost: cost, currentPrice: cur, annualDividend: refDiv,
+        payMonths: getAutoPayMonths(code, ac, refDiv),
+        countForTaxAlert: acc === 'ippan'
+      });
+    }
+  } else {
+    let curAcc = 'tokutei', curAsset = 'jp_stock', hdr = null;
+    for (const r of rows) {
+      const line = r.join(',');
+      if (/特定預り/.test(line)) curAcc = 'tokutei';
+      else if (/一般預り/.test(line)) curAcc = 'ippan';
+      else if (/NISA預り|成長投資枠|つみたて投資枠/.test(line)) curAcc = 'nisa';
+      if (/投資信託/.test(line)) curAsset = 'fund';
+      else if (/米国株式|ティッカー/.test(line)) curAsset = 'us_stock';
+      else if (/株式（現物/.test(line)) curAsset = 'jp_stock';
+
+      if (r.some(c => /銘柄コード|ティッカー|ファンド名/.test(c))) { hdr = r; continue; }
+      if (!hdr || r.length < 3) continue;
+      const iCode = hdr.findIndex(c => /コード|ティッカー/.test(c));
+      const iName = hdr.findIndex(c => /銘柄名称|銘柄名|ファンド名/.test(c));
+      const iQty = hdr.findIndex(c => /数量|株数|口数/.test(c));
+      const iCost = hdr.findIndex(c => /取得単価/.test(c));
+      const iCur = hdr.findIndex(c => /現在値|基準価額/.test(c));
+      if (iName < 0 || !r[iName] || /合計/.test(r[iName])) continue;
+      const qty = parseFloat((r[iQty]||'').replace(/[^\d.-]/g,'')); if (!qty) continue;
+      const cost = parseFloat((r[iCost]||'').replace(/[^\d.-]/g,'')) || 0;
+      const cur = parseFloat((r[iCur]||'').replace(/[^\d.-]/g,'')) || 0;
+      const code = (iCode >= 0 && r[iCode]) ? r[iCode] : r[iName].replace(/\s+/g,'').slice(0,12);
+      const master = STOCK_MASTER.find(s => s.code.toUpperCase() === code.toUpperCase());
+      const refDiv = master ? master.refDiv : 0;
+      out.push({
+        key: `sbi_${curAsset}_${code}_${curAcc}`, broker: 'sbi',
+        sourceType: curAsset === 'us_stock' ? 'sbi_foreign' : 'sbi_domestic',
+        assetClass: curAsset, code, name: r[iName], accountType: curAcc,
+        currency: curAsset === 'us_stock' ? 'USD' : 'JPY', unitDivisor: curAsset === 'fund' ? 10000 : 1,
+        quantity: qty, avgCost: cost, currentPrice: cur, annualDividend: refDiv,
+        payMonths: getAutoPayMonths(code, curAsset, refDiv),
+        countForTaxAlert: curAcc === 'ippan'
+      });
+    }
+  }
+  return out;
+}
+
+// ===== UIイベント =====
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('nav.bottom-nav button.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderAll();
+}
+
+document.querySelectorAll('#taxModeToggle button').forEach(btn => {
+  btn.onclick = () => {
+    uiState.taxMode = btn.dataset.mode;
+    document.querySelectorAll('#taxModeToggle button').forEach(b => b.classList.toggle('active', b === btn));
+    renderAll();
+  };
+});
+document.querySelectorAll('#pieModeToggle button').forEach(btn => {
+  btn.onclick = () => {
+    uiState.pieMode = btn.dataset.mode;
+    document.querySelectorAll('#pieModeToggle button').forEach(b => b.classList.toggle('active', b === btn));
+    renderAnalysis();
+  };
+});
+document.querySelectorAll('#monthFilterChips .chip').forEach(btn => {
+  btn.onclick = () => {
+    uiState.monthAccFilter = btn.dataset.acc;
+    document.querySelectorAll('#monthFilterChips .chip').forEach(b => b.classList.toggle('active', b === btn));
+    renderAnalysis();
+  };
+});
+document.querySelectorAll('#holdingFilterChips .chip').forEach(btn => {
+  btn.onclick = () => {
+    uiState.holdingAccFilter = btn.dataset.acc;
+    document.querySelectorAll('#holdingFilterChips .chip').forEach(b => b.classList.toggle('active', b === btn));
+    renderHoldings();
+  };
+});
+document.querySelectorAll('#rankSortChips .chip').forEach(btn => {
+  btn.onclick = () => {
+    uiState.rankSort = btn.dataset.sort;
+    document.querySelectorAll('#rankSortChips .chip').forEach(b => b.classList.toggle('active', b === btn));
+    renderAnalysis();
+  };
+});
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escAttr(s) {
+  return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+renderAll();
+</script>
+</body>
+</html>
